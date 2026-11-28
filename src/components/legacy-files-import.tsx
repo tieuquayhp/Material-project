@@ -80,7 +80,10 @@ export function LegacyFilesImport() {
         }
         const mime = mimeOf(e.name, e.type);
         const path = storagePath(requestId, e.name);
-        const up = await sb.storage.from("attachments").upload(path, blob, { contentType: mime });
+        // Storage lấy kiểu file theo Blob (blob từ .zip không có kiểu) nên phải gắn mime
+        const up = await sb.storage
+          .from("attachments")
+          .upload(path, new Blob([blob], { type: mime }), { contentType: mime });
         if (up.error) {
           push({ tone: "error", text: `${e.name}: ${up.error.message}` });
           continue;
