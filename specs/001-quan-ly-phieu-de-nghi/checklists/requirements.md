@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- 3 câu hỏi còn mở: FR-007 (số cấp duyệt), FR-015 (file mẫu Excel), FR-022 (quyền xem giữa các công ty).
+- 3 câu hỏi đã được trả lời ngày 2026-11-28: duyệt nhiều bước cấu hình được; 2 mẫu Excel (Thép, Khác); phân quyền theo đơn vị.
 - Excel/openpyxl chỉ nhắc ở mức yêu cầu "giữ nguyên định dạng mẫu", không chọn công cụ.

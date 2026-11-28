@@ -61,9 +61,16 @@ bằng ô tìm kiếm và bộ lọc.
 
 ### User Story 2 - Duyệt phiếu và theo dõi trạng thái (Priority: P1)
 
-Phiếu đi qua các trạng thái: Nháp → Chờ duyệt → Đã duyệt → Đã đặt hàng → Đã giao đủ, hoặc Bị trả lại
-(kèm lý do, quay về Nháp để sửa) và Đã huỷ. Người duyệt thấy danh sách phiếu chờ duyệt và duyệt/trả lại.
-Danh sách phiếu hiện trạng thái bằng màu và lọc được theo trạng thái.
+Quy trình duyệt được quản trị cấu hình như intranet nội bộ: một quy trình gồm nhiều bước theo thứ tự,
+mỗi bước gán cho một vai trò hoặc người cụ thể, áp dụng theo công ty đề nghị và loại phiếu (Thép / Khác).
+Quy trình mặc định lấy theo khối chữ ký trên mẫu phiếu của BDCC:
+Người đề nghị → Chỉ huy trưởng đơn vị → BĐH dự án / Bộ phận vật tư (xác nhận) → Phòng Xây lắp TCT
+(ý kiến) → Phòng Kinh doanh TCT → Phó Tổng giám đốc phụ trách.
+
+Phiếu đi qua các trạng thái: Nháp → Đang duyệt (bước k/n) → Đã duyệt → Đã đặt hàng → Đã giao đủ, hoặc
+Bị trả lại (kèm lý do, quay về Nháp để sửa) và Đã huỷ. Ở mỗi bước, người duyệt có thể sửa cột
+"Duyệt" (số lượng duyệt) của từng dòng, không vượt số "Yêu cầu". Người duyệt thấy danh sách phiếu đang
+chờ mình; danh sách phiếu hiện trạng thái và bước hiện tại, lọc được theo trạng thái.
 
 **Why this priority**: Đây là khoảng trống lớn nhất của hiện trạng; người dùng cần biết phiếu đang ở đâu.
 
@@ -72,13 +79,19 @@ nhật ký thay đổi.
 
 **Acceptance Scenarios**:
 
-1. **Given** phiếu Nháp, **When** người lập bấm "Gửi duyệt", **Then** trạng thái thành Chờ duyệt và
-   người lập không sửa được nội dung nữa.
-2. **Given** phiếu Chờ duyệt, **When** người duyệt "Trả lại" với lý do, **Then** phiếu về Nháp, lý do
+1. **Given** phiếu Nháp, **When** người lập bấm "Gửi duyệt", **Then** phiếu chuyển sang bước duyệt
+   đầu tiên của quy trình áp dụng và người lập không sửa được nội dung nữa.
+2. **Given** quy trình 3 bước, **When** bước 1 duyệt, **Then** phiếu chuyển sang bước 2 và chỉ người
+   được gán bước 2 thấy nút duyệt; khi bước cuối duyệt, phiếu thành Đã duyệt.
+3. **Given** dòng yêu cầu 300 mét, **When** người duyệt nhập Duyệt = 250, **Then** số duyệt được lưu,
+   ghi nhật ký, và đơn đặt hàng sau đó lấy 250 làm trần.
+4. **Given** quản trị thêm một bước vào quy trình, **Then** chỉ phiếu gửi duyệt sau thời điểm đó dùng
+   quy trình mới; phiếu đang duyệt giữ quy trình cũ.
+5. **Given** phiếu đang duyệt, **When** người duyệt "Trả lại" với lý do, **Then** phiếu về Nháp, lý do
    hiện trên phiếu và trong nhật ký.
-3. **Given** phiếu đã duyệt và mọi đơn đặt hàng liên kết đã nhập kho đủ số lượng, **Then** phiếu tự
+6. **Given** phiếu đã duyệt và mọi đơn đặt hàng liên kết đã nhập kho đủ số lượng, **Then** phiếu tự
    chuyển Đã giao đủ.
-4. **Given** bất kỳ thay đổi nào, **Then** nhật ký ghi người, thời điểm, giá trị cũ và mới.
+7. **Given** bất kỳ thay đổi nào, **Then** nhật ký ghi người, thời điểm, giá trị cũ và mới.
 
 ---
 
@@ -140,8 +153,18 @@ Từ phiếu đã duyệt, người dùng tạo đơn đặt hàng cho một nh�
 
 ### User Story 6 - Xuất Excel (Priority: P3)
 
-Xuất danh sách phiếu theo bộ lọc đang chọn ra Excel, và xuất một phiếu ra file theo mẫu phiếu đề nghị
-của BDCC, giữ nguyên định dạng mẫu, lưu thành file mới.
+Xuất danh sách phiếu theo bộ lọc đang chọn ra Excel, và xuất một phiếu ra file theo đúng mẫu của loại
+phiếu, giữ nguyên định dạng mẫu, lưu thành file mới. Có hai mẫu (lưu tại `templates/excel/`):
+
+- **Mẫu Thép** ("PHIẾU ĐỀ NGHỊ CẤP VẬT TƯ"): mỗi dòng thép có SL thiết kế (tấn), quy cách (chiều dài
+  cây, md), đơn trọng (kg/m), các lần cấp trước (cây, kg), KL cấp đến hết kỳ trước, số lượng kỳ này
+  Yêu cầu / Duyệt (cây, kg = cây × đơn trọng × chiều dài), tồn kho, luỹ kế đã cấp và đề xuất, tỉ lệ %,
+  nhãn hiệu/quy cách, mục đích sử dụng, ngày đề nghị cấp. Đầu phiếu có "Gói thầu".
+- **Mẫu Khác** ("PHIẾU ĐỀ NGHỊ CẤP CÔNG CỤ DỤNG CỤ/ THIẾT BỊ/ VẬT TƯ"): mỗi dòng có tên, ĐVT, số lượng
+  Yêu cầu / Duyệt, nhãn hiệu/quy cách/thông số, mục đích sử dụng, ngày đề nghị cấp. Đầu phiếu có "Hạng mục".
+
+Cả hai mẫu có số phiếu, "Lần … - Tháng …", kính gửi, người đề nghị, chức vụ, dự án, địa điểm giao hàng,
+người nhận hàng, công ty được báo nợ/phân bổ, và khối chữ ký.
 
 **Why this priority**: Phục vụ báo cáo và in ký; đã có bản đơn giản trong hiện trạng.
 
@@ -150,8 +173,11 @@ của BDCC, giữ nguyên định dạng mẫu, lưu thành file mới.
 **Acceptance Scenarios**:
 
 1. **Given** bộ lọc "Tư vấn, tháng 09/2026", **When** xuất danh sách, **Then** file chỉ chứa các phiếu đó.
-2. **Given** mẫu phiếu có ô ký, viền, công thức, **When** xuất, **Then** các yếu tố này giữ nguyên, dữ
-   liệu chỉ được ghi vào các ô quy định trong cấu hình.
+2. **Given** mẫu phiếu có ô ký, viền, công thức, vùng in và hàng tiêu đề lặp lại, **When** xuất,
+   **Then** các yếu tố này giữ nguyên, dữ liệu chỉ được ghi vào các ô quy định trong cấu hình.
+3. **Given** phiếu Thép 12 dòng trong khi mẫu có 11 dòng, **When** xuất, **Then** hàng được chèn thêm
+   cùng định dạng và công thức của dòng mẫu, khối chữ ký dịch xuống, không đè dữ liệu.
+4. **Given** phiếu loại Khác, **When** xuất, **Then** dùng mẫu Khác; phiếu loại Thép dùng mẫu Thép.
 
 ---
 
@@ -163,6 +189,11 @@ của BDCC, giữ nguyên định dạng mẫu, lưu thành file mới.
 - File Lark cũ không tải được: phiếu vẫn nhập, file đánh dấu "chỉ có trên Lark" kèm đường dẫn.
 - Mất mạng khi đang lập phiếu: nội dung nhập dở được giữ lại trên máy và báo chưa lưu.
 - Ngày dự kiến sớm hơn ngày đề nghị: cảnh báo, không chặn.
+- Người được gán một bước duyệt nghỉ việc hoặc vắng: quản trị chuyển bước cho người khác hoặc gán
+  người thay thế; nhật ký ghi lại.
+- Không tìm thấy quy trình áp dụng cho công ty/loại phiếu: không cho gửi duyệt, báo quản trị cấu hình.
+- Luỹ kế thép kỳ trước chưa có (phiếu đầu tiên của một mã thép): luỹ kế trước = 0.
+- Mẫu Excel gốc có ô lỗi `#REF!` (cột Kg lần 1 của Thép D6, D8, D25): phải sửa mẫu trước khi dùng.
 
 ## Requirements *(mandatory)*
 
@@ -171,10 +202,19 @@ của BDCC, giữ nguyên định dạng mẫu, lưu thành file mới.
 **Phiếu đề nghị**
 
 - **FR-001**: Hệ thống MUST cho phép lập, sửa (khi ở Nháp), gửi duyệt, huỷ phiếu đề nghị.
-- **FR-002**: Mỗi phiếu MUST có: số phiếu, ngày đề nghị, công ty đề nghị, hạng mục, người lập, ngày cần
-  hàng dự kiến, ngày giao hàng thực tế, ghi chú, trạng thái, và một hoặc nhiều dòng vật tư.
-- **FR-003**: Mỗi dòng vật tư MUST có tên vật tư, đơn vị tính, số lượng; MAY chọn từ danh mục vật tư
-  (tự điền mã, đơn vị) hoặc nhập tên tự do.
+- **FR-002**: Mỗi phiếu MUST có: loại phiếu (Thép / Khác), số phiếu, lần đề nghị trong tháng, ngày đề
+  nghị, công ty đề nghị, hạng mục hoặc gói thầu, người đề nghị và chức vụ, nơi nhận (kính gửi), địa điểm
+  giao hàng, người nhận hàng, công ty được báo nợ/phân bổ, ngày cần hàng dự kiến, ngày giao hàng thực tế,
+  ghi chú, trạng thái, và một hoặc nhiều dòng vật tư.
+- **FR-003**: Mỗi dòng vật tư MUST có tên vật tư, đơn vị tính, số lượng Yêu cầu, số lượng Duyệt, nhãn
+  hiệu/quy cách/thông số, mục đích sử dụng, ngày đề nghị cấp; MAY chọn từ danh mục vật tư (tự điền mã,
+  đơn vị) hoặc nhập tên tự do.
+- **FR-003a**: Dòng của phiếu Thép MUST có thêm SL thiết kế (tấn), chiều dài cây (md), đơn trọng (kg/m),
+  tồn kho (cây, kg); số cây và số kg MUST nhập theo cây và tự quy đổi kg = cây × đơn trọng × chiều dài,
+  làm tròn đến kg.
+- **FR-003b**: Với phiếu Thép, hệ thống MUST tự tính "KL cấp đến CT hết kỳ trước" và "KL đã cấp và đề
+  xuất đến hết kỳ này" theo từng mã thép, công ty và gói thầu, từ các phiếu đã duyệt trước đó, cùng tỉ
+  lệ % so với SL thiết kế.
 - **FR-004**: Số phiếu MUST tự đề xuất theo quy tắc `<số thứ tự>/<ký hiệu công ty>` riêng cho từng công
   ty, cho phép sửa tay, và MUST không trùng trong cùng công ty.
 - **FR-005**: Danh mục công ty đề nghị, hạng mục, ký hiệu số phiếu MUST quản lý được trong app, không cần
@@ -182,10 +222,15 @@ của BDCC, giữ nguyên định dạng mẫu, lưu thành file mới.
 
 **Duyệt và trạng thái**
 
-- **FR-006**: Phiếu MUST có trạng thái: Nháp, Chờ duyệt, Đã duyệt, Bị trả lại, Đã đặt hàng, Đã giao đủ,
-  Đã huỷ; chỉ cho phép các chuyển đổi mô tả ở User Story 2.
-- **FR-007**: Duyệt phiếu MUST theo [NEEDS CLARIFICATION: một cấp duyệt (ví dụ chỉ huy trưởng) hay
-  hai cấp (trưởng bộ phận công ty đề nghị rồi BDCC)? Ai là người duyệt cho từng công ty?].
+- **FR-006**: Phiếu MUST có trạng thái: Nháp, Đang duyệt (kèm bước hiện tại), Đã duyệt, Bị trả lại,
+  Đã đặt hàng, Đã giao đủ, Đã huỷ; chỉ cho phép các chuyển đổi mô tả ở User Story 2.
+- **FR-007**: Quản trị MUST cấu hình được quy trình duyệt trong app: số bước, thứ tự, tên bước, người
+  hoặc vai trò được duyệt ở mỗi bước, bước nào được sửa số lượng Duyệt, bước nào chỉ ghi ý kiến; mỗi quy
+  trình áp dụng theo công ty đề nghị và loại phiếu.
+- **FR-007a**: Mỗi lần duyệt, trả lại hoặc ghi ý kiến MUST lưu người, thời điểm, ý kiến; khối chữ ký
+  khi xuất Excel lấy tên người đã duyệt tương ứng.
+- **FR-007b**: Người duyệt MUST thấy danh sách "Chờ tôi duyệt" và nhận thông báo trong app khi có phiếu
+  mới đến bước của mình.
 - **FR-008**: Trạng thái Đã đặt hàng và Đã giao đủ MUST tự cập nhật từ đơn đặt hàng và nhập kho liên kết.
 - **FR-009**: Hệ thống MUST ghi nhật ký mọi tạo/sửa/đổi trạng thái/huỷ (người, thời điểm, cũ → mới)
   và hiển thị trên từng phiếu.
@@ -203,9 +248,12 @@ của BDCC, giữ nguyên định dạng mẫu, lưu thành file mới.
   ty, trạng thái, hạng mục, tháng, có/không file phiếu đề nghị.
 - **FR-013**: Trang tổng quan MUST hiện số phiếu theo trạng thái và theo công ty, số phiếu thiếu file.
 - **FR-014**: Người dùng MUST xuất danh sách theo bộ lọc hiện tại ra Excel.
-- **FR-015**: Người dùng MUST xuất một phiếu ra Excel theo mẫu phiếu đề nghị của BDCC, giữ nguyên định
-  dạng mẫu, toạ độ ô ghi dữ liệu nằm trong cấu hình. [NEEDS CLARIFICATION: bạn có file mẫu phiếu đề nghị
-  (.xlsx) chuẩn để dùng không, hay chỉ cần xuất danh sách?]
+- **FR-015**: Người dùng MUST xuất một phiếu ra Excel theo mẫu của loại phiếu (Mẫu Thép hoặc Mẫu Khác),
+  giữ nguyên định dạng, công thức, ô gộp, vùng in và hàng tiêu đề lặp lại; toạ độ ô ghi dữ liệu nằm
+  trong file cấu hình riêng cho từng mẫu; file xuất lưu thành file mới.
+- **FR-015a**: Khi số dòng vật tư nhiều hơn số dòng có sẵn của mẫu, hệ thống MUST chèn dòng mới theo
+  định dạng và công thức của dòng mẫu và dịch phần chân phiếu xuống.
+- **FR-015b**: Quản trị MUST thay được file mẫu (phiên bản mới) mà không sửa code.
 
 **Đơn đặt hàng**
 
@@ -223,23 +271,31 @@ của BDCC, giữ nguyên định dạng mẫu, lưu thành file mới.
 
 **Người dùng**
 
-- **FR-021**: Hệ thống MUST yêu cầu đăng nhập và phân vai: Người xem, Người lập phiếu (gắn với một hoặc
-  nhiều công ty), Người duyệt, Quản trị.
-- **FR-022**: Người lập phiếu chỉ được lập/sửa phiếu của công ty mình được gán; mọi người đăng nhập
-  đều xem được tất cả phiếu. [NEEDS CLARIFICATION: các công ty có được xem phiếu của nhau không?]
+- **FR-021**: Hệ thống MUST yêu cầu đăng nhập; mỗi người dùng thuộc một đơn vị (Tư vấn, Viễn Đông,
+  Miền Trung, hoặc BDCC/BĐH dự án) và có một hoặc nhiều vai trò: Người xem, Người lập phiếu, Người duyệt,
+  Quản trị.
+- **FR-022**: Dữ liệu MUST phân quyền theo đơn vị: người dùng của một công ty chỉ thấy và thao tác phiếu
+  của công ty mình; người dùng BDCC/BĐH và các phòng TCT thấy phiếu của mọi công ty theo vai trò; người
+  duyệt luôn thấy phiếu đang ở bước của mình.
+- **FR-023**: Quản trị MUST quản lý được người dùng trong app: tạo, khoá, gán đơn vị, gán vai trò.
 
 ### Key Entities
 
 - **Phiếu đề nghị**: chứng từ yêu cầu vật tư; số phiếu, ngày, công ty, hạng mục, trạng thái, người lập,
   ngày dự kiến, ngày giao, ghi chú, số phiếu gốc (nếu nhập từ Lark).
-- **Dòng vật tư**: thuộc một phiếu; vật tư (từ danh mục hoặc tên tự do), đơn vị, số lượng đề nghị, số đã
-  đặt, số đã nhận.
+- **Dòng vật tư**: thuộc một phiếu; vật tư (từ danh mục hoặc tên tự do), đơn vị, số Yêu cầu, số Duyệt,
+  quy cách, mục đích, ngày cần, số đã đặt, số đã nhận; với Thép thêm SL thiết kế, chiều dài, đơn trọng,
+  tồn kho, số cây/kg.
+- **Mẫu phiếu**: loại phiếu (Thép / Khác), file mẫu, phiên bản, bản đồ ô ghi dữ liệu.
+- **Quy trình duyệt**: áp dụng cho công ty + loại phiếu; các bước có thứ tự, người/vai trò, quyền sửa
+  số Duyệt; phiên bản.
+- **Lượt duyệt**: phiếu, bước, người, hành động (duyệt / trả lại / ý kiến), ý kiến, thời điểm.
 - **Công ty đề nghị**: Tư vấn (TV/BĐTV), Viễn Đông (VD/BĐVĐ), Miền Trung (MT/BĐMT); ký hiệu dùng trong số phiếu.
 - **Hạng mục**: Early Work, Gói thầu T8, Power House, Mương cáp – nhà PHB, Bê tông đúc sẵn, Pipe Racks…
 - **Hồ sơ đính kèm**: file thuộc một phiếu và một trong 5 ngăn; nguồn (Lark/app), người tải, thời điểm.
 - **Đơn đặt hàng**: gắn một phiếu và một nhà cung cấp; các dòng đặt tham chiếu dòng vật tư của phiếu.
 - **Nhật ký thay đổi**: ai, khi nào, đối tượng, giá trị cũ → mới.
-- **Người dùng**: vai trò, công ty được gán.
+- **Người dùng**: đơn vị, vai trò, trạng thái hoạt động.
 
 ## Success Criteria *(mandatory)*
 
@@ -251,6 +307,9 @@ của BDCC, giữ nguyên định dạng mẫu, lưu thành file mới.
 - **SC-004**: Tìm một phiếu bất kỳ bằng số phiếu hoặc tên vật tư ra kết quả trong dưới 2 giây với
   1.000 phiếu.
 - **SC-005**: Người dùng trả lời được "phiếu X đang ở bước nào" trong tối đa 3 lần chạm.
+- **SC-008**: Quản trị thêm hoặc sửa một bước duyệt trong dưới 5 phút, không cần lập trình viên.
+- **SC-009**: Người dùng của một công ty không xem được bất kỳ phiếu nào của công ty khác (kiểm thử
+  với 100% phiếu).
 - **SC-006**: File Excel theo mẫu mở ra giữ nguyên 100% định dạng, công thức, vùng in của mẫu gốc.
 - **SC-007**: Sau 1 tháng dùng, không còn phải tra Lark Base để biết trạng thái phiếu.
 
