@@ -165,3 +165,23 @@ export async function deleteDeliveryOption(id: string): Promise<ActionResult<nul
   revalidatePath("/quan-tri/danh-muc");
   return ok(null);
 }
+
+// ---- lũy kế khối lượng vật tư đầu kỳ ----
+export type BaselineImport = { companies: string[]; rows: number; matched: number; unknown_companies: string[] };
+
+/** Nạp file JSON lũy kế theo thầu phụ; mỗi công ty có trong file được thay toàn bộ lũy kế cũ. */
+export async function importBaselines(text: string): Promise<ActionResult<BaselineImport>> {
+  let p: unknown;
+  try {
+    p = JSON.parse(text);
+  } catch {
+    return fail("VALIDATION", "File không phải JSON hợp lệ");
+  }
+  if (!p || typeof p !== "object" || typeof (p as { thau_phu?: unknown }).thau_phu !== "object")
+    return fail("VALIDATION", "File không đúng định dạng lũy kế (thiếu mục thau_phu)");
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("import_material_baselines", { p });
+  if (error) return fromDbError(error);
+  revalidatePath("/quan-tri/luy-ke");
+  return ok(data as BaselineImport);
+}

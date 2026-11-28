@@ -66,18 +66,20 @@ function header(req: PdfRequest): Content[] {
 function otherTable(lines: ExportLine[]): ContentTable {
   const body: TableCell[][] = [
     [H("STT", { rowSpan: 2 }), H("Tên công cụ/ Thiết bị/ Vật tư", { rowSpan: 2 }), H("ĐVT", { rowSpan: 2 }), H("Số lượng", { colSpan: 2 }), empty(),
+      H("Lũy kế đến hết kỳ trước", { rowSpan: 2 }), H("Lũy kế đến hết kỳ này", { rowSpan: 2 }),
       H("Nhãn hiệu, quy cách, thông số kỹ thuật", { rowSpan: 2 }), H("Mục đích sử dụng", { rowSpan: 2 }), H("Ngày đề nghị cấp", { rowSpan: 2 })],
-    [empty(), empty(), empty(), H("Yêu cầu"), H("Duyệt"), empty(), empty(), empty()],
+    [empty(), empty(), empty(), H("Yêu cầu"), H("Duyệt"), empty(), empty(), empty(), empty(), empty()],
   ];
   const n = Math.max(lines.length, MIN_ROWS);
   for (let i = 0; i < n; i++) {
     const l = lines[i];
     body.push(l
       ? [C(i + 1), C(l.name, "left"), C(l.unit ?? ""), C(num(l.qtyRequested, 2), "right"), C(num(l.qtyApproved, 2), "right", { bold: true }),
+          C(num(l.prevQty, 2), "right", { color: "#c00000" }), C(num(l.cumQty, 2), "right"),
           C(l.specText ?? "", "left"), C(l.purpose ?? "", "left"), C(dmy(l.neededDate), "center", { bold: true })]
-      : Array.from({ length: 8 }, () => C(" ")));
+      : Array.from({ length: 10 }, () => C(" ")));
   }
-  return { table: { headerRows: 2, widths: [22, "*", 34, 48, 48, 90, 80, 62], body }, layout: TIGHT, fontSize: 9 };
+  return { table: { headerRows: 2, widths: [20, "*", 30, 42, 42, 46, 46, 76, 66, 52], body }, layout: TIGHT, fontSize: 9 };
 }
 
 function steelTable(lines: ExportLine[]): ContentTable {

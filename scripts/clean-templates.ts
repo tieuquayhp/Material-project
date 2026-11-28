@@ -1,5 +1,7 @@
 // Tạo "mẫu sạch" từ 2 file mẫu gốc (T059): xoá dữ liệu mẫu, tên người, defined name rác; giữ nguyên định dạng.
 // Dùng: pnpm tsx scripts/clean-templates.ts   → ghi templates/excel/*.clean.xlsx (không ghi đè file gốc)
+// Lưu ý: map Khác đã theo bố cục có 2 cột lũy kế. Muốn tạo lại mẫu Khác: chạy script này với bản khac.map.json cũ (git, trước cột lũy kế),
+// rồi chạy python3 scripts/khac-them-cot-luy-ke.py <mẫu sạch cũ> templates/excel/de-xuat-vat-tu-khac.clean.xlsx
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { XlsxPackage, NS } from "../src/lib/excel/ooxml/package";

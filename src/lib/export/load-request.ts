@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import type { DbRequest } from "@/lib/excel/export-request";
 import type { Approval } from "@/lib/pdf/request-pdf";
+import { withCumulative } from "@/lib/cumulative";
 
 export type LoadedRequest = DbRequest & { id: string; form_type: "steel" | "other"; workflow_id: string | null };
 
@@ -12,6 +13,8 @@ export async function loadRequestForExport(id: string): Promise<{ r: LoadedReque
   if (!auth.user) return "UNAUTH";
   const { data: r } = await sb.from("requests").select("*, companies(name), work_items(name), request_lines(*)").eq("id", id).single();
   if (!r) return null;
+  // phiếu nháp chưa chụp lũy kế: tính tạm để bản in có cột lũy kế
+  r.request_lines = await withCumulative(sb, r.id, r.status, r.form_type === "steel", r.request_lines ?? []);
 
   const approvals: Record<string, Approval> = {};
   if (r.workflow_id) {

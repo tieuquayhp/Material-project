@@ -66,22 +66,32 @@ describe("mẫu Khác", () => {
     expect(ws.getValue("B2")).toBe("Số: 128/TV");
     expect(ws.getValue("B16")).toBe("Vật tư 1");
     expect(ws.getValue("A20")).toBe(5);
-    expect(ws.getValue("I16")).toBe("12/10/2026");
+    expect(ws.getValue("K16")).toBe("12/10/2026");
+    expect(ws.getValue("F14")).toBe("Lũy kế đến hết kỳ trước");
     expect(ws.getValue("B21")).toBeNull(); // dòng mẫu cũ đã được xoá
     expect(ws.getValue("A29")).toBe("- Địa điểm giao hàng: Kho công trường");
-    expect(ws.getValue("F40")).toBe("Lê Văn C");
+    expect(ws.getValue("H40")).toBe("Lê Văn C");
     expect(await untouchedPartsEqual(bytes, out)).toEqual([]);
   });
 
-  it("15 dòng: chèn 2 dòng, ô gộp G:H được tạo, chân phiếu dịch xuống", async () => {
+  it("lũy kế: ghi cột F (kỳ trước) và G (đến hết kỳ này)", async () => {
+    const req = reqBase(2, false);
+    req.lines[0] = { ...req.lines[0], prevQty: 120, cumQty: 130 };
+    const ws = await openOut(await fillTemplate(bytes, map, req), map.sheet);
+    expect(ws.getValue("F16")).toBe(120);
+    expect(ws.getValue("G16")).toBe(130);
+    expect(ws.getValue("F17")).toBeNull();
+  });
+
+  it("15 dòng: chèn 2 dòng, ô gộp I:J được tạo, chân phiếu dịch xuống", async () => {
     const out = await fillTemplate(bytes, map, reqBase(15, false));
     const ws = await openOut(out, map.sheet);
     expect(ws.getValue("B30")).toBe("Vật tư 15");
-    expect(ws.merges()).toEqual(expect.arrayContaining(["G28:H28", "G29:H29", "G30:H30", "A31:I31", "A42:E42", "A45:H45"]));
+    expect(ws.merges()).toEqual(expect.arrayContaining(["I28:J28", "I29:J29", "I30:J30", "A31:K31", "A42:G42", "A45:J45"]));
     expect(ws.getValue("A31")).toBe("- Địa điểm giao hàng: Kho công trường");
-    expect(ws.getValue("F42")).toBe("Lê Văn C");
+    expect(ws.getValue("H42")).toBe("Lê Văn C");
     const wb = await (await JSZip.loadAsync(out)).file("xl/workbook.xml")!.async("string");
-    expect(wb).toContain("$A$1:$J$45");
+    expect(wb).toContain("$A$1:$L$45");
     expect(wb).toContain('fullCalcOnLoad="1"');
     expect(await untouchedPartsEqual(bytes, out)).toEqual([]);
   });

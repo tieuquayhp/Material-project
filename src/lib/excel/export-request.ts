@@ -18,7 +18,7 @@ export async function loadTemplate(formType: string): Promise<{ map: TemplateMap
 type Num = number | null;
 export interface DbLine {
   line_no: number; name: string; unit: string; qty_requested: Num; qty_approved: Num; spec_text: string; purpose: string;
-  needed_date: string | null; design_qty_t: Num; bar_length_m: Num; unit_weight: Num; prev_pcs: Num; prev_kg: Num;
+  needed_date: string | null; design_qty_t: Num; bar_length_m: Num; unit_weight: Num; prev_pcs: Num; prev_kg: Num; prev_qty?: Num;
   stock_pcs: Num; stock_kg: Num; kg_requested: Num;
 }
 export interface DbRequest {
@@ -60,6 +60,8 @@ export function toExportRequest(r: DbRequest, signatures: Record<string, string>
         unitWeight: l.unit_weight,
         prevPcs: l.prev_pcs,
         prevKg: l.prev_kg,
+        prevQty: l.prev_qty ?? null,
+        cumQty: l.prev_qty == null ? null : l.prev_qty + (l.qty_requested ?? 0),
         stockPcs: l.stock_pcs,
         stockKg: l.stock_kg,
         ratio: cumulativeRatio((l.prev_kg ?? 0) + (l.kg_requested ?? 0), l.design_qty_t),
