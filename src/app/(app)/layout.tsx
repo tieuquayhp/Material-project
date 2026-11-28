@@ -14,16 +14,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const { data } = await (await supabaseServer()).rpc("my_pending_requests");
     pending = Array.isArray(data) ? data.length : 0;
   }
+  // 3 mục chính; Tổng quan là trang mở đầu, vào bằng logo
   const nav: NavItem[] = [
-    { href: "/phieu", label: "Phiếu đề nghị", short: "Phiếu", icon: "file" },
     {
-      href: "/cho-duyet",
-      label: "Chờ tôi duyệt",
-      short: "Chờ duyệt",
-      icon: "inbox",
+      href: "/phieu",
+      label: "Phiếu đề nghị",
+      short: "Phiếu",
+      icon: "file",
       badge: pending,
+      match: ["/cho-duyet"],
     },
-    { href: "/tong-quan", label: "Tổng quan", icon: "chart" },
+    { href: "/vat-tu", label: "Vật tư", icon: "box" },
     ...(me?.roles.includes("admin")
       ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem]
       : []),
@@ -35,9 +36,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <>
       <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
-          <Link href="/phieu" className="flex min-w-0 items-center gap-2.5">
+          <Link href="/tong-quan" className="flex min-w-0 items-center gap-2.5" title="Tổng quan">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--accent)] text-[var(--on-accent)]">
-              <Icon name="file" />
+              <Icon name="building" />
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-bold">{vi.app.name}</span>

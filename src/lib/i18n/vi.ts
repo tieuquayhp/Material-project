@@ -1,6 +1,6 @@
 // Toàn bộ chuỗi giao diện tiếng Việt (constitution I). Không viết chuỗi hiển thị rải rác trong component.
 export const vi = {
-  app: { name: "Phiếu đề nghị vật tư", project: "Dự án Nhà máy Nhiệt điện Long Phú 1" },
+  app: { name: "Quản lý văn phòng dự án", project: "Dự án Nhà máy Nhiệt điện Long Phú 1" },
   formType: { steel: "Thép", other: "Vật tư khác" },
   status: {
     draft: "Nháp",

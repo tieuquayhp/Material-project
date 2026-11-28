@@ -10,9 +10,13 @@ export type NavItem = {
   short?: string;
   icon?: IconName;
   badge?: number;
+  /** các đường dẫn khác cũng làm mục này sáng lên */
+  match?: string[];
 };
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+const isOn = (path: string, n: NavItem) =>
+  [n.href, ...(n.match ?? [])].some((h) => isActive(path, h));
 
 /** Thanh điều hướng chính: ngang trên máy tính, cố định dưới cùng trên điện thoại */
 export function MainNav({ items, variant }: { items: NavItem[]; variant: "top" | "bottom" }) {
@@ -21,7 +25,7 @@ export function MainNav({ items, variant }: { items: NavItem[]; variant: "top" |
     return (
       <nav aria-label="Điều hướng chính" className="hidden gap-1 sm:flex">
         {items.map((n) => {
-          const on = isActive(path, n.href);
+          const on = isOn(path, n);
           return (
             <Link
               key={n.href}
@@ -49,7 +53,7 @@ export function MainNav({ items, variant }: { items: NavItem[]; variant: "top" |
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((n) => {
-        const on = isActive(path, n.href);
+        const on = isOn(path, n);
         return (
           <Link
             key={n.href}
@@ -90,11 +94,11 @@ function Count({ n }: { n: number }) {
   );
 }
 
-/** Thanh tab phụ (trang quản trị) */
-export function SubTabs({ items }: { items: NavItem[] }) {
+/** Thanh tab phụ (quản trị, phiếu đề nghị) */
+export function SubTabs({ items, label = "Mục quản trị" }: { items: NavItem[]; label?: string }) {
   const path = usePathname();
   return (
-    <nav aria-label="Mục quản trị" className="-mx-4 overflow-x-auto px-4">
+    <nav aria-label={label} className="-mx-4 overflow-x-auto px-4">
       <div className="flex w-max gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
         {items.map((t) => {
           const on = isActive(path, t.href);
@@ -111,6 +115,11 @@ export function SubTabs({ items }: { items: NavItem[] }) {
               )}
             >
               {t.label}
+              {!!t.badge && (
+                <span className="num ml-1.5">
+                  <Count n={t.badge} />
+                </span>
+              )}
             </Link>
           );
         })}
