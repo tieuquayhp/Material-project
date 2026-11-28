@@ -68,10 +68,10 @@ patcher; test SQL cho RLS và hàm duyệt; E2E luồng chính).
 - [x] T020 [P] [US1] `src/lib/domain/steel.ts`: `kgFromBars(bars, lengthM, unitWeight)` theo `request_lines.kg_requested` (data-model.md)
 - [x] T021 [P] [US1] Schema zod phiếu + dòng trong `src/lib/domain/request-schema.ts` theo `requests.*`, `request_lines.*` (data-model.md); cảnh báo (không chặn) khi `expected_date < request_date`
 - [x] T022 [US1] Hàm Postgres `next_request_no(company_id)` trong `supabase/migrations/0006_numbering.sql` dùng `request_counters` (research R4)
-- [ ] T023 [US1] Server Actions `createRequest`, `updateRequest`, `suggestRequestNo`, `cancelRequest`, `listRequests`, `getRequest` trong `src/lib/actions/requests.ts` theo contracts/server-actions.md
-- [ ] T024 [US1] Form lập phiếu `src/app/(app)/phieu/moi/page.tsx` + `src/components/request-form/*` (chọn loại Thép/Khác, dòng vật tư thêm/xoá, chọn từ danh mục tự điền đơn vị/đơn trọng, lưu nháp cục bộ khi mất mạng)
-- [ ] T025 [US1] Danh sách + tìm + lọc (công ty, trạng thái, hạng mục, tháng, có/không file) `src/app/(app)/phieu/page.tsx`
-- [ ] T026 [US1] Trang chi tiết phiếu `src/app/(app)/phieu/[id]/page.tsx` (thông tin, dòng, nhật ký)
+- [x] T023 [US1] Server Actions `createRequest`, `updateRequest`, `suggestRequestNo`, `cancelRequest`, `listRequests`, `getRequest` trong `src/lib/actions/requests.ts` theo contracts/server-actions.md
+- [x] T024 [US1] Form lập phiếu `src/app/(app)/phieu/moi/page.tsx` + `src/components/request-form/*` (chọn loại Thép/Khác, dòng vật tư thêm/xoá, chọn từ danh mục tự điền đơn vị/đơn trọng, lưu nháp cục bộ khi mất mạng)
+- [x] T025 [US1] Danh sách + tìm + lọc (công ty, trạng thái, hạng mục, tháng, có/không file) `src/app/(app)/phieu/page.tsx`
+- [x] T026 [US1] Trang chi tiết phiếu `src/app/(app)/phieu/[id]/page.tsx` (thông tin, dòng, nhật ký)
 - [ ] T027 [US1] E2E `tests/e2e/us1-lap-phieu.spec.ts` (kịch bản 1, 6 ở 360px)
 
 **Checkpoint**: US1 dùng được độc lập.
@@ -95,8 +95,8 @@ patcher; test SQL cho RLS và hàm duyệt; E2E luồng chính).
 - [x] T031 [US2] Hàm `submit_request`, `approve_request`, `return_request`, `comment_request` (SECURITY DEFINER, một transaction, ghi audit_log) trong `supabase/migrations/0008_approval_fns.sql`, cập nhật `requests.status`, `requests.current_step_order`, `requests.workflow_version_id`
 - [x] T032 [US2] Seed quy trình mặc định 5 bước trong `supabase/seed.sql`
 - [ ] T033 [P] [US2] `src/lib/domain/workflow.ts`: chọn quy trình (company+form_type → company → form_type → mặc định)
-- [ ] T034 [US2] Server Actions `submitRequest`, `approveStep`, `returnRequest`, `commentStep`, `listMyPending` trong `src/lib/actions/approval.ts`
-- [ ] T035 [US2] UI duyệt trên `src/app/(app)/phieu/[id]/approval-panel.tsx` (sửa cột Duyệt khi bước cho phép) và trang `src/app/(app)/cho-duyet/page.tsx` + badge realtime
+- [x] T034 [US2] Server Actions `submitRequest`, `approveStep`, `returnRequest`, `commentStep`, `listMyPending` trong `src/lib/actions/approval.ts`
+- [x] T035 [US2] UI duyệt trên `src/app/(app)/phieu/[id]/approval-panel.tsx` (sửa cột Duyệt khi bước cho phép) và trang `src/app/(app)/cho-duyet/page.tsx` + badge realtime
 - [ ] T036 [US2] Trang quản trị quy trình `src/app/(app)/quan-tri/quy-trinh/page.tsx` (thêm/sắp xếp bước, gán người/vai trò, lưu thành phiên bản mới)
 - [ ] T037 [US2] E2E `tests/e2e/us2-duyet.spec.ts`
 
@@ -171,6 +171,10 @@ patcher; test SQL cho RLS và hàm duyệt; E2E luồng chính).
 - Migrations dùng tên `supabase/migrations/2026112800000N_*.sql` thay cho `000N_*.sql` (quy ước Supabase CLI).
 - Quy trình duyệt và hàm duyệt (T030–T032) làm luôn trong đợt 1 vì nằm hoàn toàn trong DB.
 - T003: mới có Vitest, Playwright cấu hình khi làm UI.
+- Đợt 2: lập/sửa phiếu qua RPC `save_request` (migration 8), danh sách có lọc, chi tiết, duyệt/trả lại/huỷ,
+  "Chờ tôi duyệt" (chưa có badge realtime), Tổng quan, xuất Excel 1 phiếu (T058 còn phần xuất danh sách).
+  Server Actions gom vào `src/lib/actions/requests.ts` thay vì tách `approval.ts`. Chọn quy trình nằm trong
+  hàm SQL `pick_workflow` nên T033 không cần file TS riêng.
 
 ## Dependencies & Execution Order
 

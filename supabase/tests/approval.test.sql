@@ -66,3 +66,24 @@ do $$ begin
   assert (select count(*) from public.approval_workflows where company_id is null and form_type is null) = 2, 'phải có 2 phiên bản';
 end $$;
 select 'approval OK';
+
+-- save_request: lưu phiếu + dòng trong 1 transaction, quản trị lập cho công ty khác
+select pg_temp.login('00000000-0000-0000-0000-0000000000c1');
+create temp table t_new as
+select (public.save_request(null, jsonb_build_object(
+  'request', jsonb_build_object('form_type','steel','company_id',(select id from public.companies where code='MT'),'request_date','2026-11-01','requester_name','Admin'),
+  'lines', jsonb_build_array(jsonb_build_object('name','Thép D16','unit','Cây','qty_requested',180,'bar_length_m',11.7,'unit_weight',1.58))
+))).id;
+reset role;
+do $$ begin
+  assert (select request_no from public.requests where id = (select id from t_new)) = '1/BĐMT', 'số phiếu MT sai';
+  assert (select kg_requested from public.request_lines where request_id = (select id from t_new)) = 3327, 'kg sai';
+end $$;
+-- người lập VD không sửa được phiếu MT
+select pg_temp.login('00000000-0000-0000-0000-0000000000a2');
+do $$ begin
+  begin perform public.save_request((select id from t_new), '{"request":{"request_date":"2026-11-02"},"lines":[]}'::jsonb); raise exception 'phải bị chặn';
+  exception when raise_exception then if sqlerrm <> 'NOT_EDITABLE' then raise; end if; end;
+end $$;
+reset role;
+select 'save_request OK';
