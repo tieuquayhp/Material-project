@@ -16,6 +16,7 @@ type M = {
   steel_length_m: number | null;
   steel_unit_weight: number | null;
   is_active: boolean;
+  aliases: string[];
 };
 
 function MaterialFields({ m }: { m?: M }) {
@@ -50,6 +51,13 @@ function MaterialFields({ m }: { m?: M }) {
           className={inputCls}
         />
       </Field>
+      <Field
+        label="Tên gọi khác"
+        hint="Cách nhau bằng dấu chấm phẩy"
+        className="col-span-2 sm:col-span-4"
+      >
+        <input name="aliases" defaultValue={m?.aliases.join("; ") ?? ""} className={inputCls} />
+      </Field>
       <div className="flex flex-wrap gap-x-4">
         <Check name="is_steel" label="Là thép" defaultChecked={m?.is_steel} />
         <Check name="is_active" label="Đang dùng" defaultChecked={m?.is_active ?? true} />
@@ -67,9 +75,12 @@ export default async function MaterialsPage({
   const sb = await supabaseServer();
   let query = sb
     .from("materials")
-    .select("id, code, name, unit, group, is_steel, steel_length_m, steel_unit_weight, is_active", {
-      count: "exact",
-    })
+    .select(
+      "id, code, name, unit, group, is_steel, steel_length_m, steel_unit_weight, is_active, aliases",
+      {
+        count: "exact",
+      },
+    )
     .order("name")
     .limit(100);
   if (q.trim())

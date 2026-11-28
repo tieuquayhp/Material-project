@@ -88,12 +88,15 @@ export async function saveMaterial(_: FormState, fd: FormData): Promise<FormStat
     code: str(fd, "code") || null, name: str(fd, "name"), unit: str(fd, "unit"), group: str(fd, "group") || null,
     is_steel: bool(fd, "is_steel"), steel_length_m: num(fd, "steel_length_m"), steel_unit_weight: num(fd, "steel_unit_weight"),
     is_active: bool(fd, "is_active"),
+    // tên vật tư hay có dấu phẩy (vd "khổ 1,2m") nên chỉ tách theo chấm phẩy hoặc xuống dòng
+    aliases: str(fd, "aliases").split(/[;\n]/).map((s) => s.trim()).filter(Boolean),
   };
   if (!row.name || !row.unit) return fail("VALIDATION", "Cần nhập tên và đơn vị tính");
   if ([row.steel_length_m, row.steel_unit_weight].some((v) => v != null && !(v > 0))) return fail("VALIDATION", "Chiều dài và đơn trọng phải là số dương");
   const sb = await supabaseServer();
   const id = str(fd, "id");
   const { error } = id ? await sb.from("materials").update(row).eq("id", id) : await sb.from("materials").insert(row);
+  if (!error) revalidatePath("/vat-tu");
   return done(error, "/quan-tri/vat-tu");
 }
 

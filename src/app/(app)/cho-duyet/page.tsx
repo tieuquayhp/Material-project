@@ -3,6 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
+import { RequestTabs } from "@/components/request-tabs";
 import { Alert, EmptyState, PageHeader, RowList, rowLinkCls } from "@/components/ui";
 
 type Row = {
@@ -23,6 +24,7 @@ export default async function PendingPage() {
 
   return (
     <section className="flex flex-col gap-4">
+      <RequestTabs />
       <PageHeader title="Chờ tôi duyệt">
         {rows.length > 0 && (
           <span className="num text-sm text-[var(--muted)]">{rows.length} phiếu</span>

@@ -20,7 +20,7 @@ export default function LoginPage() {
     const { error } = await supabaseBrowser().auth.signInWithPassword({ email, password });
     setBusy(false);
     if (error) return setError("Sai email hoặc mật khẩu");
-    router.replace("/phieu");
+    router.replace("/tong-quan");
     router.refresh();
   }
 

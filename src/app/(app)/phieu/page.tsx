@@ -4,6 +4,7 @@ import { can, getCatalog, getMe } from "@/lib/data";
 import { formatDate, formatNumber } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
+import { RequestTabs } from "@/components/request-tabs";
 import {
   Alert,
   Button,
@@ -96,6 +97,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
 
   return (
     <section className="flex flex-col gap-4">
+      <RequestTabs />
       <PageHeader title="Phiếu đề nghị">
         {can(me, "requester") && (
           <LinkButton href="/phieu/moi" primary icon="plus">
