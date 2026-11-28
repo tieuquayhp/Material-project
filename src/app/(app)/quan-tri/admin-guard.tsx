@@ -10,7 +10,7 @@ const tabs: { href: string; label: string; perm: AdminPerm }[] = [
   { href: "/quan-tri/nguoi-dung", label: "Người dùng", perm: "admin.users" },
   { href: "/quan-tri/phan-quyen", label: "Phân quyền", perm: "admin.roles" },
   { href: "/quan-tri/quy-trinh", label: "Quy trình duyệt", perm: "admin.workflows" },
-  { href: "/quan-tri/danh-muc", label: "Công ty, đơn vị, hạng mục", perm: "admin.catalog" },
+  { href: "/quan-tri/danh-muc", label: "Danh mục chung", perm: "admin.catalog" },
   { href: "/quan-tri/nhap-file-cu", label: "Nhập file cũ", perm: "admin" },
 ];
 

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { allCompanies, can, getCatalog, getMe } from "@/lib/data";
 import { RequestForm } from "@/components/request-form/request-form";
+import { defaultOption } from "@/components/request-form/delivery";
 import { emptyLine } from "@/components/request-form/defaults";
 import { Alert, PageHeader } from "@/components/ui";
 
@@ -28,8 +29,8 @@ export default async function NewRequestPage() {
           workItemId: "",
           requesterName: me.fullName,
           requesterPosition: me.position,
-          deliveryPlace: "",
-          receiverName: "",
+          deliveryPlace: defaultOption(catalog, "place", me.companyId ?? ""),
+          receiverName: defaultOption(catalog, "receiver", me.companyId ?? ""),
           debitCompanyText: company?.name ?? "",
           expectedDate: "",
           note: "",

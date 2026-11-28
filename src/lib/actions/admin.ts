@@ -129,3 +129,39 @@ export async function deactivateWorkflow(id: string): Promise<ActionResult<null>
   revalidatePath("/quan-tri/quy-trinh");
   return ok(null);
 }
+
+// ---- người nhận hàng, địa điểm giao hàng ----
+export async function saveDeliveryOption(_: FormState, fd: FormData): Promise<FormState> {
+  const kind = str(fd, "kind");
+  if (kind !== "receiver" && kind !== "place") return fail("VALIDATION");
+  const row = {
+    kind,
+    value: str(fd, "value").replace(/\s+/g, " "),
+    company_id: optUuid(fd, "company_id"),
+    is_default: bool(fd, "is_default"),
+    is_active: bool(fd, "is_active"),
+    sort_order: Number(str(fd, "sort_order") || 0) || 0,
+  };
+  if (!row.value) return fail("VALIDATION", kind === "place" ? "Cần nhập địa điểm" : "Cần nhập người nhận");
+  const sb = await supabaseServer();
+  const id = str(fd, "id");
+  // mỗi công ty (hoặc dùng chung) chỉ có một mục mặc định cho mỗi loại
+  if (row.is_default) {
+    let q = sb.from("delivery_options").update({ is_default: false }).eq("kind", kind).eq("is_default", true);
+    q = row.company_id ? q.eq("company_id", row.company_id) : q.is("company_id", null);
+    if (id) q = q.neq("id", id);
+    const r = await q;
+    if (r.error) return fromDbError(r.error);
+  }
+  const { error } = id ? await sb.from("delivery_options").update(row).eq("id", id) : await sb.from("delivery_options").insert(row);
+  if (!error) revalidatePath("/phieu/moi");
+  return done(error, "/quan-tri/danh-muc");
+}
+
+export async function deleteDeliveryOption(id: string): Promise<ActionResult<null>> {
+  const sb = await supabaseServer();
+  const { error } = await sb.from("delivery_options").delete().eq("id", id);
+  if (error) return fromDbError(error);
+  revalidatePath("/quan-tri/danh-muc");
+  return ok(null);
+}

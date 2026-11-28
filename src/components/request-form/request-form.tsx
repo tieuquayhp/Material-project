@@ -10,6 +10,8 @@ import type { Catalog } from "@/lib/data";
 import { Icon } from "@/components/icons";
 import { Alert, Button, Card, Field, inputCls } from "@/components/ui";
 import { emptyLine, type Line } from "./defaults";
+import { optionsFor } from "./delivery";
+import { LineImport } from "./line-import";
 
 export interface RequestFormInitial {
   id?: string;
@@ -217,20 +219,18 @@ export function RequestForm({
             onChange={(e) => set("requesterPosition", e.target.value)}
           />
         </Field>
-        <Field label="Địa điểm giao hàng">
-          <input
-            className={inputCls}
-            value={f.deliveryPlace}
-            onChange={(e) => set("deliveryPlace", e.target.value)}
-          />
-        </Field>
-        <Field label="Người nhận hàng">
-          <input
-            className={inputCls}
-            value={f.receiverName}
-            onChange={(e) => set("receiverName", e.target.value)}
-          />
-        </Field>
+        <OptionSelect
+          label="Địa điểm giao hàng"
+          options={optionsFor(catalog, "place", f.companyId)}
+          value={f.deliveryPlace}
+          onChange={(v) => set("deliveryPlace", v)}
+        />
+        <OptionSelect
+          label="Người nhận hàng"
+          options={optionsFor(catalog, "receiver", f.companyId)}
+          value={f.receiverName}
+          onChange={(v) => set("receiverName", v)}
+        />
         <Field label={steel ? "Báo nợ cho công ty" : "Phân bổ cho công ty"}>
           <input
             className={inputCls}
@@ -263,6 +263,18 @@ export function RequestForm({
             <option key={m.id} value={m.name} />
           ))}
       </datalist>
+
+      <LineImport
+        formType={f.formType}
+        catalog={catalog}
+        onAdd={(added) =>
+          // bỏ các dòng còn trống rồi nối dòng từ file vào cuối
+          setF((x) => {
+            const kept = x.lines.filter((l) => l.name.trim() || l.qtyRequested.trim());
+            return { ...x, lines: kept.length || added.length ? [...kept, ...added] : x.lines };
+          })
+        }
+      />
 
       <div className="flex items-center justify-between pt-2">
         <h2 className="text-base font-semibold">Dòng vật tư</h2>
@@ -429,6 +441,41 @@ export function RequestForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+function OptionSelect({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { id: string; value: string }[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  // chưa cấu hình trong Quản trị thì vẫn cho gõ tay
+  if (!options.length)
+    return (
+      <Field label={label} hint="Quản trị chưa cấu hình danh sách, đang nhập tay">
+        <input className={inputCls} value={value} onChange={(e) => onChange(e.target.value)} />
+      </Field>
+    );
+  const known = options.some((o) => o.value === value);
+  return (
+    <Field label={label}>
+      <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">— Chọn —</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.value}>
+            {o.value}
+          </option>
+        ))}
+        {/* giá trị cũ không còn trong danh sách vẫn giữ để không mất dữ liệu */}
+        {value && !known && <option value={value}>{value} (không còn trong danh sách)</option>}
+      </select>
+    </Field>
   );
 }
 

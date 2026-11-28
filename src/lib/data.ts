@@ -91,15 +91,18 @@ export const canAdmin = (me: Me | null) =>
 export interface Catalog {
   companies: { id: string; code: string; name: string }[];
   workItems: { id: string; name: string }[];
-  materials: { id: string; code: string | null; name: string; unit: string; is_steel: boolean; steel_length_m: number | null; steel_unit_weight: number | null }[];
+  materials: { id: string; code: string | null; name: string; unit: string; is_steel: boolean; steel_length_m: number | null; steel_unit_weight: number | null; aliases: string[] }[];
+  /** người nhận hàng, địa điểm giao hàng do quản trị cấu hình */
+  deliveryOptions: { id: string; kind: "receiver" | "place"; value: string; company_id: string | null; is_default: boolean }[];
 }
 
 export async function getCatalog(): Promise<Catalog> {
   const sb = await supabaseServer();
-  const [c, w, m] = await Promise.all([
+  const [c, w, m, d] = await Promise.all([
     sb.from("companies").select("id, code, name").eq("is_active", true).order("code"),
     sb.from("work_items").select("id, name").eq("is_active", true).order("name"),
-    sb.from("materials").select("id, code, name, unit, is_steel, steel_length_m, steel_unit_weight").eq("is_active", true).order("name").limit(2000),
+    sb.from("materials").select("id, code, name, unit, is_steel, steel_length_m, steel_unit_weight, aliases").eq("is_active", true).order("name").limit(5000),
+    sb.from("delivery_options").select("id, kind, value, company_id, is_default").eq("is_active", true).order("sort_order").order("value"),
   ]);
-  return { companies: c.data ?? [], workItems: w.data ?? [], materials: m.data ?? [] };
+  return { companies: c.data ?? [], workItems: w.data ?? [], materials: m.data ?? [], deliveryOptions: d.data ?? [] };
 }
