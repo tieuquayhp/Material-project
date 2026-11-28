@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           )}
         </div>
         <nav className="sticky top-0 flex gap-1 overflow-x-auto rounded-full border border-[var(--line)] bg-[var(--surface)] p-1">
-          {nav.map((n) => (
+          {[...nav, ...(me?.roles.includes("admin") ? [{ href: "/quan-tri", label: "Quản trị" }] : [])].map((n) => (
             <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-[var(--muted)] hover:text-[var(--fg)]">
               {n.label}
             </Link>

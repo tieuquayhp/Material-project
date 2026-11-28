@@ -31,6 +31,8 @@ export const vi = {
     TEMPLATE_SHEET_NOT_FOUND: "File mẫu không có sheet đã khai báo trong cấu hình",
     TEMPLATE_INVALID: "File mẫu Excel bị hỏng hoặc không đúng định dạng .xlsx",
     NOT_ALLOWED: "Bạn không có quyền thực hiện thao tác này",
+    DUPLICATE_EMAIL: "Email này đã có tài khoản",
+    DUPLICATE_NAME: "Tên hoặc mã này đã tồn tại",
     UNKNOWN: "Có lỗi xảy ra, vui lòng thử lại",
   },
   warnings: {

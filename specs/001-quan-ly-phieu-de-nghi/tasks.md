@@ -97,7 +97,7 @@ patcher; test SQL cho RLS và hàm duyệt; E2E luồng chính).
 - [ ] T033 [P] [US2] `src/lib/domain/workflow.ts`: chọn quy trình (company+form_type → company → form_type → mặc định)
 - [x] T034 [US2] Server Actions `submitRequest`, `approveStep`, `returnRequest`, `commentStep`, `listMyPending` trong `src/lib/actions/approval.ts`
 - [x] T035 [US2] UI duyệt trên `src/app/(app)/phieu/[id]/approval-panel.tsx` (sửa cột Duyệt khi bước cho phép) và trang `src/app/(app)/cho-duyet/page.tsx` + badge realtime
-- [ ] T036 [US2] Trang quản trị quy trình `src/app/(app)/quan-tri/quy-trinh/page.tsx` (thêm/sắp xếp bước, gán người/vai trò, lưu thành phiên bản mới)
+- [x] T036 [US2] Trang quản trị quy trình `src/app/(app)/quan-tri/quy-trinh/page.tsx` (thêm/sắp xếp bước, gán người/vai trò, lưu thành phiên bản mới)
 - [ ] T037 [US2] E2E `tests/e2e/us2-duyet.spec.ts`
 
 ---
@@ -157,7 +157,7 @@ patcher; test SQL cho RLS và hàm duyệt; E2E luồng chính).
 
 ## Phase 9: Polish
 
-- [ ] T060 [P] Trang tổng quan `src/app/(app)/tong-quan/page.tsx` (FR-013)
+- [x] T060 [P] Trang tổng quan `src/app/(app)/tong-quan/page.tsx` (FR-013)
 - [ ] T061 [P] Quản trị người dùng, công ty, hạng mục, vật tư, NCC `src/app/(app)/quan-tri/*` (FR-005, FR-023)
 - [ ] T062 [P] README tiếng Việt: cài đặt, triển khai Vercel + Supabase
 - [ ] T063 Chạy toàn bộ quickstart.md
@@ -175,6 +175,8 @@ patcher; test SQL cho RLS và hàm duyệt; E2E luồng chính).
   "Chờ tôi duyệt" (chưa có badge realtime), Tổng quan, xuất Excel 1 phiếu (T058 còn phần xuất danh sách).
   Server Actions gom vào `src/lib/actions/requests.ts` thay vì tách `approval.ts`. Chọn quy trình nằm trong
   hàm SQL `pick_workflow` nên T033 không cần file TS riêng.
+- Đợt 3: quản trị người dùng (tạo tài khoản qua hàm SQL `admin_create_user`, không cần khoá service_role trên
+  Vercel), công ty, đơn vị, hạng mục, vật tư, quy trình duyệt (T036). T061 còn thiếu NCC (làm cùng US5).
 
 ## Dependencies & Execution Order
 
