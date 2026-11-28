@@ -57,7 +57,7 @@ async function clean(mapFile: string) {
       if (!used.has(old)) used.set(old, used.size);
       v.textContent = String(used.get(old));
     }
-    const root = sst.documentElement;
+    const root = sst.documentElement!;
     sis.forEach((si) => root.removeChild(si));
     for (const old of used.keys()) root.appendChild(sis[old]);
     root.setAttribute("count", String(cells.length));

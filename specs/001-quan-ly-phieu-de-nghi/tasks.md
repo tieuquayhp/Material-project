@@ -151,7 +151,7 @@ patcher; test SQL cho RLS và hàm duyệt; E2E luồng chính).
 - [x] T056 [US6] Bản đồ ô `templates/excel/thep.map.json`, `templates/excel/khac.map.json` theo contracts/excel-template-map.md + loader có kiểm tra trong `src/lib/excel/template-map.ts`
 - [x] T057 [US6] `src/lib/excel/fill-template.ts`: điền header, dòng, chữ ký từ phiếu + lượt duyệt
 - [ ] T058 [US6] Route `src/app/api/requests/[id]/export.xlsx/route.ts` và xuất danh sách `src/app/api/requests/export.xlsx/route.ts`
-- [ ] T059 [US6] Tạo "mẫu sạch" `templates/excel/thep.clean.xlsx`, `templates/excel/khac.clean.xlsx` bằng `scripts/clean-templates.ts` (xoá dữ liệu mẫu, bỏ defined name rác) — người dùng duyệt
+- [x] T059 [US6] Tạo "mẫu sạch" `templates/excel/thep.clean.xlsx`, `templates/excel/khac.clean.xlsx` bằng `scripts/clean-templates.ts` (xoá dữ liệu mẫu, bỏ defined name rác) — người dùng duyệt
 
 ---
 
@@ -181,6 +181,9 @@ patcher; test SQL cho RLS và hàm duyệt; E2E luồng chính).
   SQL Editor, không cần khoá service_role. Gồm 296 phiếu Lark + 69 phiếu thêm trên web artifact (đọc collection
   `pdn` của artifact). Dữ liệu cũ không commit vì repo công khai (`.gitignore`); bản gốc lưu ở project files.
   T039 chờ người dùng xác nhận bảng ghép. File đính kèm cũ (LARKF, file tải lên web) để làm cùng US4.
+- 2026-11-28 người dùng yêu cầu: nút trên trang phiếu đổi thành **Xuất PDF** (`/api/requests/[id]/phieu.pdf`,
+  pdfmake + font Liberation Serif trong `assets/`), ô ký của bước đã duyệt có dấu "ĐÃ DUYỆT" + ngày (+ ý kiến).
+  Route Excel vẫn giữ; mẫu Excel dùng bản sạch `*.clean.xlsx` (T059, `scripts/clean-templates.ts`).
 
 ## Dependencies & Execution Order
 

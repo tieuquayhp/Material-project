@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deactivateWorkflow, saveWorkflow, type StepInput } from "@/lib/actions/admin";
 import { Alert, Button, Card, Field, inputCls } from "@/components/ui";
+import { SIGNATURE_LABELS } from "@/lib/pdf/signatures";
 
 type Opt = { id: string; name: string };
 type Step = Required<StepInput> & { who: "same" | "unit" | "user" };
@@ -11,7 +12,7 @@ export type WorkflowView = {
   steps: Omit<Step, "who">[];
 };
 
-const SIGNATURES: [string, string][] = [["", "— Không in —"], ["chi_huy_truong", "Ô ký Chỉ huy trưởng"], ["bdh_vat_tu", "Ô ký BĐH / Bộ phận vật tư"]];
+const SIGNATURES: [string, string][] = [["", "— Không in —"], ...Object.entries(SIGNATURE_LABELS).map(([k, l]) => [k, `Ô ký ${l}`] as [string, string])];
 const who = (s: Omit<Step, "who">): Step["who"] => (s.assignee_user_id ? "user" : s.assignee_unit_id ? "unit" : "same");
 const blank = (): Step => ({ name: "", assignee_user_id: "", assignee_unit_id: "", assignee_same_company: false, can_edit_approved_qty: false, comment_only: false, signature_key: "", who: "unit" });
 
@@ -99,7 +100,7 @@ export function WorkflowEditor({ wf, units, users, companies, isNew }: { wf: Wor
                   </select>
                 </Field>
               )}
-              <Field label="In tên vào mẫu Excel">
+              <Field label="Đóng dấu & in tên vào ô ký">
                 <select className={inputCls} value={s.signature_key} onChange={(e) => set(i, { signature_key: e.target.value })}>
                   {SIGNATURES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   {s.signature_key && !SIGNATURES.some(([v]) => v === s.signature_key) && <option value={s.signature_key}>{s.signature_key}</option>}

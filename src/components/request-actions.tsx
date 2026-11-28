@@ -63,8 +63,8 @@ export function RequestActions(p: {
             <Button disabled={pending} onClick={() => setMode(mode === "return" ? null : "return")}>Trả lại</Button>
           </>
         )}
-        <a href={`/api/requests/${p.id}/export.xlsx`} className="inline-flex min-h-10 items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold">
-          Xuất Excel
+        <a href={`/api/requests/${p.id}/phieu.pdf`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold">
+          Xuất PDF
         </a>
         {p.canCancel && (
           <Button variant="danger" disabled={pending} onClick={() => setMode(mode === "cancel" ? null : "cancel")}>Huỷ phiếu</Button>
