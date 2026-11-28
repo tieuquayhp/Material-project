@@ -6,6 +6,8 @@ import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
 import { Alert, Card, PageHeader, SectionTitle, StatusBadge } from "@/components/ui";
 import { RequestActions } from "@/components/request-actions";
+import { AttachmentsPanel } from "@/components/attachments-panel";
+import { ATTACHMENT_COLS, type Attachment } from "@/lib/attachments";
 
 type Line = {
   id: string;
@@ -50,21 +52,28 @@ const actionLabel: Record<string, string> = {
 export default async function RequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const sb = await supabaseServer();
-  const [me, { data: r }, { data: actions }, { data: isApprover }] = await Promise.all([
-    getMe(),
-    sb
-      .from("requests")
-      .select("*, companies(name), work_items(name), request_lines(*)")
-      .eq("id", id)
-      .order("line_no", { referencedTable: "request_lines" })
-      .single(),
-    sb
-      .from("approval_actions")
-      .select("id, step_name, action, comment, at, actor_id")
-      .eq("request_id", id)
-      .order("at"),
-    sb.rpc("is_current_approver", { p_request: id }),
-  ]);
+  const [me, { data: r }, { data: actions }, { data: isApprover }, { data: files }] =
+    await Promise.all([
+      getMe(),
+      sb
+        .from("requests")
+        .select("*, companies(name), work_items(name), request_lines(*)")
+        .eq("id", id)
+        .order("line_no", { referencedTable: "request_lines" })
+        .single(),
+      sb
+        .from("approval_actions")
+        .select("id, step_name, action, comment, at, actor_id")
+        .eq("request_id", id)
+        .order("at"),
+      sb.rpc("is_current_approver", { p_request: id }),
+      sb
+        .from("attachments")
+        .select(ATTACHMENT_COLS)
+        .eq("request_id", id)
+        .is("removed_at", null)
+        .order("created_at"),
+    ]);
   if (!r) notFound();
   const lines = (r.request_lines ?? []) as Line[];
   const acts = (actions ?? []) as Action[];
@@ -281,6 +290,13 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
               ))}
             </ol>
           </Card>
+
+          <AttachmentsPanel
+            requestId={r.id}
+            legacyId={r.legacy_id}
+            items={(files ?? []) as Attachment[]}
+            canWrite={!!canWrite && r.status !== "cancelled"}
+          />
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">

@@ -17,5 +17,5 @@ for f in supabase/migrations/*.sql; do run -f "$f"; done
 run -f supabase/tests/_grants.sql
 run -f supabase/seed.sql
 # các file test chạy nối tiếp trong cùng một phiên vì dùng chung dữ liệu
-cat supabase/tests/_fixtures.sql supabase/tests/rls_requests.test.sql supabase/tests/numbering.test.sql supabase/tests/approval.test.sql supabase/tests/admin.test.sql | run -t
+cat supabase/tests/_fixtures.sql supabase/tests/rls_requests.test.sql supabase/tests/numbering.test.sql supabase/tests/approval.test.sql supabase/tests/admin.test.sql supabase/tests/attachments.test.sql | run -t
 echo "Tất cả test SQL đạt"
