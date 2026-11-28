@@ -2,35 +2,36 @@ import { notFound } from "next/navigation";
 import { can, getMe } from "@/lib/data";
 import { loadGatePass } from "@/lib/gate-pass-data";
 import { gateStatusDot } from "@/lib/gate-pass-types";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
 import { GatePassActions } from "@/components/gate-pass-actions";
 import { ThuTucTabs } from "@/components/thu-tuc-tabs";
 import { Alert, Card, PageHeader, SectionTitle, StatusBadge } from "@/components/ui";
 
-const dt = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" }) : "";
+const th = "px-2 py-2 font-medium first:pl-4 last:pr-4";
+const td = "px-2 py-2 first:pl-4 last:pr-4";
 
 export default async function GatePassDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [me, g] = await Promise.all([getMe(), loadGatePass(id)]);
   if (!g) notFound();
-  const isAdmin = !!me?.roles.includes("admin");
   // quyền ghi giống RPC can_write_company: người lập cùng công ty hoặc quản trị
-  const writer = isAdmin || (can(me, "requester") && me?.companyId === g.company_id);
+  const writer = !!me?.roles.includes("admin") || (can(me, "requester") && me?.companyId === g.company_id);
   const editable = g.status === "draft" || g.status === "rejected";
-  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-  const expired = g.status === "approved" && g.valid_to < today;
+  const crane = g.gate_pass_vehicles.filter((v) => v.is_crane);
+  const range = g.bring_in_from === g.bring_in_to ? formatDate(g.bring_in_from) : `${formatDate(g.bring_in_from)} – ${formatDate(g.bring_in_to)}`;
 
   const info: [string, string][] = [
-    ["Công ty", g.companies?.name ?? ""],
-    ["Mục đích", vi.gatePassPurpose[g.purpose]],
-    ["Hiệu lực", `${formatDate(g.valid_from)}${g.valid_to !== g.valid_from ? ` – ${formatDate(g.valid_to)}` : ""}`],
-    ["Cổng vào", g.gate],
-    ["Khu vực làm việc", g.work_area],
-    ["Nhà cung cấp / đơn vị đi cùng", g.suppliers?.name ?? ""],
-    ["Người liên hệ", [g.contact_name, g.contact_phone].filter(Boolean).join(" · ")],
-    ["Người lập", `${g.creator?.full_name ?? ""} · ${dt(g.created_at)}`],
+    ["Công ty nhận hàng", g.companies?.name ?? ""],
+    ["Ngày yêu cầu", formatDate(g.request_date)],
+    ["Mang vào", `${g.bring_in_time ? `${g.bring_in_time}, ` : ""}${range}`],
+    ["Cổng số", g.gate],
+    ["Nhà thầu", `${g.contractor_name}${g.package_name ? ` · ${g.package_name}` : ""}`],
+    ["Người yêu cầu", [g.requester_name, g.requester_position, g.requester_phone].filter(Boolean).join(" · ")],
+    ["Phương tiện vận chuyển", g.transport_means],
+    ["Nhà cung cấp", g.suppliers?.name ?? ""],
+    ["Người lập", g.creator?.full_name ?? ""],
+    ["Ghi chú nội bộ", g.note],
   ];
 
   return (
@@ -39,7 +40,7 @@ export default async function GatePassDetailPage({ params }: { params: Promise<{
       <PageHeader
         title={
           <span className="flex flex-wrap items-center gap-2">
-            <span className="num">{g.pass_no}</span>
+            <span className="num break-all">{g.pass_no}</span>
             <StatusBadge status={gateStatusDot[g.status]} label={vi.gatePassStatus[g.status]} />
           </span>
         }
@@ -47,16 +48,17 @@ export default async function GatePassDetailPage({ params }: { params: Promise<{
       />
       <GatePassActions
         id={g.id}
+        hasCrane={crane.length > 0}
         canEdit={writer && editable}
         canSubmit={writer && g.status === "draft"}
-        canDecide={can(me, "approver") && g.status === "submitted"}
+        canRecord={writer && g.status === "submitted"}
         canCancel={writer && g.status !== "cancelled"}
         canCopy={can(me, "requester")}
       />
-      {expired && <Alert tone="warn">Giấy đã hết hiệu lực từ {formatDate(g.valid_to)}. Dùng “Lập lại từ giấy này” để gia hạn.</Alert>}
-      {g.status === "rejected" && g.decision_note && (
-        <Alert>
-          Bị trả lại bởi {g.decider?.full_name}: {g.decision_note}
+      {g.status === "rejected" && g.decision_note && <Alert>CĐT không đồng ý: {g.decision_note}</Alert>}
+      {crane.length > 0 && (
+        <Alert tone="warn">
+          Có {crane.length} xe cẩu: cần nộp kèm Visitor request và Safety induction cho lái xe, dán ảnh CCCD vào trang 2 của Visitor request.
         </Alert>
       )}
 
@@ -70,88 +72,74 @@ export default async function GatePassDetailPage({ params }: { params: Promise<{
                 <dd className="font-medium break-words">{v}</dd>
               </div>
             ))}
-          {g.content && (
-            <div className="sm:col-span-2 lg:col-span-4">
-              <dt className="text-xs text-[var(--muted)]">Nội dung công việc / hàng hoá</dt>
-              <dd className="whitespace-pre-line">{g.content}</dd>
-            </div>
-          )}
-          {g.note && (
-            <div className="sm:col-span-2 lg:col-span-4">
-              <dt className="text-xs text-[var(--muted)]">Ghi chú</dt>
-              <dd>{g.note}</dd>
-            </div>
-          )}
-          {g.status === "approved" && (
-            <div className="sm:col-span-2 lg:col-span-4">
-              <dt className="text-xs text-[var(--muted)]">Duyệt</dt>
-              <dd>
-                {g.decider?.full_name} · {dt(g.decided_at)}
-                {g.decision_note ? ` · ${g.decision_note}` : ""}
-              </dd>
-            </div>
-          )}
         </dl>
       </Card>
 
-      {g.gate_pass_people.length > 0 && (
-        <Card flush>
-          <div className="px-4 pt-4">
-            <SectionTitle>Danh sách người ({g.gate_pass_people.length})</SectionTitle>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead className="bg-[var(--surface-2)] text-left text-xs text-[var(--muted)]">
-                <tr>
-                  <th className="px-4 py-2 font-medium">TT</th>
-                  <th className="px-2 py-2 font-medium">Họ và tên</th>
-                  <th className="px-2 py-2 font-medium">Số CCCD</th>
-                  <th className="px-2 py-2 font-medium">Năm sinh</th>
-                  <th className="px-2 py-2 font-medium">SĐT</th>
-                  <th className="px-4 py-2 font-medium">Chức danh</th>
+      <Card flush>
+        <div className="px-4 pt-4">
+          <SectionTitle>Vật tư thiết bị ({g.gate_pass_items.length})</SectionTitle>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[620px] text-sm">
+            <thead className="bg-[var(--surface-2)] text-left text-xs text-[var(--muted)]">
+              <tr>
+                <th className={th}>TT</th>
+                <th className={th}>Tên vật tư thiết bị</th>
+                <th className={th}>Số đăng ký</th>
+                <th className={th}>Chủng loại</th>
+                <th className={th}>ĐVT</th>
+                <th className={`${th} text-right`}>Số lượng</th>
+                <th className={th}>Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--line)]">
+              {g.gate_pass_items.map((x) => (
+                <tr key={x.line_no}>
+                  <td className={`${td} num`}>{x.line_no}</td>
+                  <td className={`${td} font-medium`}>{x.name}</td>
+                  <td className={td}>{x.register_no}</td>
+                  <td className={td}>{x.item_type}</td>
+                  <td className={td}>{x.unit}</td>
+                  <td className={`${td} num text-right`}>{formatNumber(x.qty)}</td>
+                  <td className={td}>{x.remark}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--line)]">
-                {g.gate_pass_people.map((x) => (
-                  <tr key={x.line_no}>
-                    <td className="num px-4 py-2">{x.line_no}</td>
-                    <td className="px-2 py-2 font-medium">{x.full_name}</td>
-                    <td className="num px-2 py-2">{x.id_number}</td>
-                    <td className="num px-2 py-2">{x.birth_year ?? ""}</td>
-                    <td className="num px-2 py-2">{x.phone}</td>
-                    <td className="px-4 py-2">{x.job}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
       {g.gate_pass_vehicles.length > 0 && (
         <Card flush>
           <div className="px-4 pt-4">
-            <SectionTitle>Danh sách xe ({g.gate_pass_vehicles.length})</SectionTitle>
+            <SectionTitle>Xe và lái xe ({g.gate_pass_vehicles.length})</SectionTitle>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm">
+            <table className="w-full min-w-[620px] text-sm">
               <thead className="bg-[var(--surface-2)] text-left text-xs text-[var(--muted)]">
                 <tr>
-                  <th className="px-4 py-2 font-medium">TT</th>
-                  <th className="px-2 py-2 font-medium">Biển số</th>
-                  <th className="px-2 py-2 font-medium">Loại xe</th>
-                  <th className="px-2 py-2 font-medium">Lái xe</th>
-                  <th className="px-4 py-2 font-medium">Hàng chở theo</th>
+                  <th className={th}>Biển số</th>
+                  <th className={th}>Loại xe</th>
+                  <th className={th}>Lái xe</th>
+                  <th className={th}>CCCD</th>
+                  <th className={th}>Nơi ở · SĐT</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
                 {g.gate_pass_vehicles.map((x) => (
                   <tr key={x.line_no}>
-                    <td className="num px-4 py-2">{x.line_no}</td>
-                    <td className="num px-2 py-2 font-medium">{x.plate_no}</td>
-                    <td className="px-2 py-2">{x.vehicle_type}</td>
-                    <td className="px-2 py-2">{x.driver_name}</td>
-                    <td className="px-4 py-2">{x.cargo}</td>
+                    <td className={`${td} num font-medium whitespace-nowrap`}>
+                      {x.plate_no}
+                      {x.is_crane && (
+                        <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                          Xe cẩu
+                        </span>
+                      )}
+                    </td>
+                    <td className={td}>{x.vehicle_type}</td>
+                    <td className={td}>{x.driver_name}</td>
+                    <td className={`${td} num`}>{x.driver_id_number}</td>
+                    <td className={td}>{[x.driver_address, x.driver_phone].filter(Boolean).join(" · ")}</td>
                   </tr>
                 ))}
               </tbody>

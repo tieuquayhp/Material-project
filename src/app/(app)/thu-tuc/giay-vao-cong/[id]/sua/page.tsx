@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getCatalog, getMe } from "@/lib/data";
-import { getSuppliers, loadGatePass } from "@/lib/gate-pass-data";
+import { companyOptions, getSuppliers, loadGatePass } from "@/lib/gate-pass-data";
 import { vi } from "@/lib/i18n/vi";
 import { GatePassForm } from "@/components/gate-pass-form";
 import { Alert, PageHeader } from "@/components/ui";
@@ -8,7 +8,13 @@ import { toValues } from "../../to-values";
 
 export default async function EditGatePassPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [me, catalog, suppliers, g] = await Promise.all([getMe(), getCatalog(), getSuppliers(), loadGatePass(id)]);
+  const [me, catalog, suppliers, companies, g] = await Promise.all([
+    getMe(),
+    getCatalog(),
+    getSuppliers(),
+    companyOptions(),
+    loadGatePass(id),
+  ]);
   if (!me) redirect("/dang-nhap");
   if (!g) notFound();
   const back = { href: `/thu-tuc/giay-vao-cong/${id}`, label: g.pass_no };
@@ -23,13 +29,16 @@ export default async function EditGatePassPage({ params }: { params: Promise<{ i
     <section className="flex flex-col gap-4">
       <PageHeader title={`Sửa ${g.pass_no}`} back={back} />
       {g.status === "rejected" && (
-        <Alert tone="warn">Giấy bị trả lại{g.decision_note ? `: ${g.decision_note}` : ""}. Lưu xong giấy về Nháp để gửi duyệt lại.</Alert>
+        <Alert tone="warn">
+          CĐT không đồng ý{g.decision_note ? `: ${g.decision_note}` : ""}. Lưu xong giấy về Nháp để nộp lại.
+        </Alert>
       )}
       <GatePassForm
         id={id}
         initial={toValues(g)}
-        companies={catalog.companies}
+        companies={companies}
         suppliers={suppliers}
+        materials={catalog.materials}
         canPickCompany={me.roles.includes("admin")}
       />
     </section>

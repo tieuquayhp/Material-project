@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { can, getCatalog, getMe } from "@/lib/data";
-import { gateStatusDot, type GatePassPurpose, type GatePassStatus } from "@/lib/gate-pass-types";
+import { gateStatusDot, type GatePassStatus } from "@/lib/gate-pass-types";
 import { formatDate, formatNumber } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
@@ -22,14 +22,13 @@ import {
 type Row = {
   id: string;
   pass_no: string;
-  purpose: GatePassPurpose;
-  content: string;
-  valid_from: string;
-  valid_to: string;
+  bring_in_from: string;
+  bring_in_to: string;
   status: GatePassStatus;
   companies: { name: string } | null;
-  gate_pass_people: { count: number }[];
-  gate_pass_vehicles: { count: number }[];
+  suppliers: { name: string } | null;
+  gate_pass_items: { name: string }[];
+  gate_pass_vehicles: { plate_no: string; is_crane: boolean }[];
 };
 type SP = Promise<Record<string, string | undefined>>;
 
@@ -45,27 +44,30 @@ export default async function GatePassListPage({ searchParams }: { searchParams:
   let query = sb
     .from("gate_passes")
     .select(
-      "id, pass_no, purpose, content, valid_from, valid_to, status, companies(name), gate_pass_people(count), gate_pass_vehicles(count)",
+      "id, pass_no, bring_in_from, bring_in_to, status, companies(name), suppliers(name), gate_pass_items(name), gate_pass_vehicles(plate_no, is_crane)",
       { count: "exact" },
     )
-    .order("valid_from", { ascending: false })
+    .order("bring_in_from", { ascending: false })
     .order("pass_seq", { ascending: false, nullsFirst: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
   if (sp.cty) query = query.eq("company_id", sp.cty);
   if (sp.status) query = query.eq("status", sp.status);
-  if (sp.md) query = query.eq("purpose", sp.md);
-  // "còn hiệu lực hôm nay": đã duyệt và hôm nay nằm trong khoảng ngày
-  if (sp.hl === "1") query = query.eq("status", "approved").lte("valid_from", today).gte("valid_to", today);
+  // "vào cổng hôm nay": CĐT đã đồng ý và hôm nay nằm trong khoảng ngày mang vào
+  if (sp.hl === "1") query = query.eq("status", "approved").lte("bring_in_from", today).gte("bring_in_to", today);
   if (q) {
-    // tìm theo số giấy, nội dung, tên người, CCCD hoặc biển số
+    // tìm theo số giấy, tên vật tư, biển số, tên lái xe hoặc CCCD
     const esc = q.replace(/[,()%]/g, " ");
-    const [ppl, veh] = await Promise.all([
-      sb.from("gate_pass_people").select("pass_id").or(`full_name.ilike.%${esc}%,id_number.ilike.%${esc}%`).limit(500),
-      sb.from("gate_pass_vehicles").select("pass_id").ilike("plate_no", `%${esc.replace(/\s+/g, "")}%`).limit(500),
+    const [itm, veh] = await Promise.all([
+      sb.from("gate_pass_items").select("pass_id").ilike("name", `%${esc}%`).limit(500),
+      sb
+        .from("gate_pass_vehicles")
+        .select("pass_id")
+        .or(`plate_no.ilike.%${esc}%,driver_name.ilike.%${esc}%,driver_id_number.ilike.%${esc}%`)
+        .limit(500),
     ]);
-    const ids = Array.from(new Set([...(ppl.data ?? []), ...(veh.data ?? [])].map((x) => x.pass_id as string)));
+    const ids = Array.from(new Set([...(itm.data ?? []), ...(veh.data ?? [])].map((x) => x.pass_id as string)));
     query = query.or(
-      [`pass_no.ilike.%${esc}%`, `content.ilike.%${esc}%`, ids.length ? `id.in.(${ids.join(",")})` : ""]
+      [`pass_no.ilike.%${esc}%`, ids.length ? `id.in.(${ids.join(",")})` : ""]
         .filter(Boolean)
         .join(","),
     );
@@ -78,7 +80,7 @@ export default async function GatePassListPage({ searchParams }: { searchParams:
     Object.entries(patch).forEach(([k, v]) => u.set(k, String(v)));
     return `?${u.toString()}`;
   };
-  const activeFilters = ["cty", "status", "md", "hl"].filter((k) => sp[k]).length + (q ? 1 : 0);
+  const activeFilters = ["cty", "status", "hl"].filter((k) => sp[k]).length + (q ? 1 : 0);
 
   return (
     <section className="flex flex-col gap-4">
@@ -93,7 +95,7 @@ export default async function GatePassListPage({ searchParams }: { searchParams:
 
       <form
         role="search"
-        className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-4 lg:grid-cols-6"
+        className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-4 lg:grid-cols-5"
       >
         <div className="relative col-span-2">
           <Icon
@@ -104,7 +106,7 @@ export default async function GatePassListPage({ searchParams }: { searchParams:
             name="q"
             type="search"
             defaultValue={q}
-            placeholder="Tìm số giấy, tên, CCCD, biển số…"
+            placeholder="Tìm số giấy, vật tư, biển số, lái xe…"
             className={`${inputCls} pl-9`}
             aria-label="Tìm kiếm"
           />
@@ -127,19 +129,11 @@ export default async function GatePassListPage({ searchParams }: { searchParams:
             </option>
           ))}
         </select>
-        <select name="md" defaultValue={sp.md ?? ""} className={inputCls} aria-label="Mục đích">
-          <option value="">Mọi mục đích</option>
-          {Object.entries(vi.gatePassPurpose).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
         <label className="flex min-h-10 items-center gap-2 text-sm">
           <input type="checkbox" name="hl" value="1" defaultChecked={sp.hl === "1"} className="size-4" />
-          Còn hiệu lực hôm nay
+          Vào cổng hôm nay
         </label>
-        <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-4 lg:col-span-6">
+        <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-4 lg:col-span-5">
           <Button type="submit" variant="primary" icon="filter">
             Lọc
           </Button>
@@ -170,9 +164,7 @@ export default async function GatePassListPage({ searchParams }: { searchParams:
       ) : (
         <RowList>
           {rows.map((r) => {
-            const nP = r.gate_pass_people[0]?.count ?? 0;
-            const nV = r.gate_pass_vehicles[0]?.count ?? 0;
-            const expired = r.status === "approved" && r.valid_to < today;
+            const crane = r.gate_pass_vehicles.filter((v) => v.is_crane).length;
             return (
               <li key={r.id}>
                 <Link href={`/thu-tuc/giay-vao-cong/${r.id}`} className={rowLinkCls}>
@@ -180,14 +172,16 @@ export default async function GatePassListPage({ searchParams }: { searchParams:
                     <p className="flex flex-wrap items-baseline gap-x-2">
                       <span className="num font-semibold">{r.pass_no}</span>
                       <span className="text-xs text-[var(--muted)]">
-                        {r.companies?.name} · {vi.gatePassPurpose[r.purpose]}
+                        {r.companies?.name}
+                        {r.suppliers ? ` · ${r.suppliers.name}` : ""}
                       </span>
                     </p>
-                    <p className="truncate text-sm">{r.content || "—"}</p>
+                    <p className="truncate text-sm">{r.gate_pass_items.map((m) => m.name).join(", ") || "—"}</p>
                     <p className="num text-xs text-[var(--muted)]">
-                      {formatDate(r.valid_from)}
-                      {r.valid_to !== r.valid_from ? ` – ${formatDate(r.valid_to)}` : ""} · {nP} người · {nV} xe
-                      {expired ? " · hết hiệu lực" : ""}
+                      {formatDate(r.bring_in_from)}
+                      {r.bring_in_to !== r.bring_in_from ? ` – ${formatDate(r.bring_in_to)}` : ""} ·{" "}
+                      {r.gate_pass_vehicles.map((v) => v.plate_no).join(", ") || "chưa có xe"}
+                      {crane ? ` · ${crane} xe cẩu` : ""}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
