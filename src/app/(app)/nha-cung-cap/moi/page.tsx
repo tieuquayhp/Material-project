@@ -1,4 +1,4 @@
-import { getMe } from "@/lib/data";
+import { can, getMe } from "@/lib/data";
 import { saveSupplier } from "@/lib/actions/catalog";
 import { AdminForm } from "@/components/admin-form";
 import { SupplierFields } from "@/components/catalog-fields";
@@ -14,7 +14,7 @@ export default async function NewSupplierPage() {
         title="Thêm nhà cung cấp"
         back={{ href: "/nha-cung-cap", label: "Nhà cung cấp" }}
       />
-      {!me?.roles.includes("admin") ? (
+      {!can(me, "materials.write") ? (
         <Alert>Chỉ quản trị mới thêm được nhà cung cấp.</Alert>
       ) : (
         <Card>

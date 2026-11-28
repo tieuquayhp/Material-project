@@ -200,7 +200,7 @@ export default async function CatalogPage() {
   );
 
   return (
-    <AdminShell title="Danh mục chung">
+    <AdminShell title="Danh mục chung" perm="admin.catalog">
       {section(
         "Công ty đề nghị",
         companies,

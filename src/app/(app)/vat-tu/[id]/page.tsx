@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getMe } from "@/lib/data";
+import { can, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 import { supabaseServer } from "@/lib/supabase/server";
 import { formatDate, formatNumber } from "@/lib/format";
 import { deleteMaterial, saveMaterial } from "@/lib/actions/catalog";
@@ -56,7 +57,7 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
   ]);
   if (!data) notFound();
   const m = data as unknown as MaterialRow & { supplier_materials: Offer[] };
-  const admin = !!me?.roles.includes("admin");
+  const admin = can(me, "materials.write");
   const lines = ((used ?? []) as unknown as PoLine[])
     .sort((a, b) =>
       (b.purchase_orders?.order_date ?? "").localeCompare(a.purchase_orders?.order_date ?? ""),
@@ -75,6 +76,7 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
     ["Ghi chú", m.note ?? ""],
   ];
 
+  if (!can(me, "materials.view")) return <NoAccess what="danh mục vật tư" />;
   return (
     <section className="flex flex-col gap-4">
       <PageHeader title={m.name} back={{ href: "/vat-tu", label: "Vật tư" }}>

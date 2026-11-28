@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export interface Me {
@@ -7,20 +8,29 @@ export interface Me {
   fullName: string;
   position: string;
   roles: string[];
+  /** quyền theo tính năng, ví dụ "requests.write" (xem bảng app_permissions) */
+  perms: string[];
   unitName: string | null;
   companyId: string | null;
   seesAll: boolean;
 }
 
-export async function getMe(): Promise<Me | null> {
+/** Người đang đăng nhập; cache trong một lần render để layout, tab và trang dùng chung */
+export const getMe = cache(async (): Promise<Me | null> => {
   const sb = await supabaseServer();
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return null;
-  const { data } = await sb
-    .from("profiles")
-    .select("full_name, position, roles, units(name, company_id, sees_all_companies)")
-    .eq("id", auth.user.id)
-    .single();
+  // quyền tính trên CSDL; khi chưa chạy file SQL đợt 12 thì suy ra từ vai trò cũ
+  const [{ data }, { data: perms, error: permErr }] = await Promise.all([
+    sb
+      .from("profiles")
+      .select("full_name, position, roles, units(name, company_id, sees_all_companies)")
+      .eq("id", auth.user.id)
+      .single(),
+    sb.rpc("my_permissions"),
+  ]);
+  const roles: string[] = data?.roles ?? [];
+  const myPerms = !permErr && Array.isArray(perms) ? (perms as string[]) : legacyPerms(roles);
   const unit = (data?.units ?? null) as unknown as { name: string; company_id: string | null; sees_all_companies: boolean } | null;
   return {
     id: auth.user.id,
@@ -28,13 +38,55 @@ export async function getMe(): Promise<Me | null> {
     fullName: data?.full_name ?? "",
     position: data?.position ?? "",
     roles: data?.roles ?? [],
+    perms: myPerms,
     unitName: unit?.name ?? null,
     companyId: unit?.company_id ?? null,
-    seesAll: !!unit?.sees_all_companies || (data?.roles ?? []).includes("admin"),
+    seesAll:
+      !!unit?.sees_all_companies ||
+      roles.includes("admin") ||
+      myPerms.includes("*") ||
+      myPerms.includes("scope.all_companies"),
   };
+});
+
+export type Perm =
+  | "requests.view"
+  | "requests.write"
+  | "requests.approve"
+  | "po.view"
+  | "po.write"
+  | "materials.view"
+  | "materials.write"
+  | "gate.view"
+  | "gate.write"
+  | "scope.all_companies"
+  | "admin.users"
+  | "admin.roles"
+  | "admin.workflows"
+  | "admin.catalog";
+
+const LEGACY: Record<string, Perm[]> = {
+  viewer: ["requests.view", "po.view", "materials.view", "gate.view"],
+  requester: ["requests.view", "requests.write", "po.view", "po.write", "materials.view", "gate.view", "gate.write"],
+  approver: ["requests.view", "requests.approve", "po.view", "materials.view", "gate.view"],
+};
+function legacyPerms(roles: string[]): string[] {
+  if (roles.includes("admin")) return ["*"];
+  return Array.from(new Set(roles.flatMap((r) => LEGACY[r] ?? [])));
 }
 
-export const can = (me: Me | null, role: string) => !!me && (me.roles.includes(role) || me.roles.includes("admin"));
+/** Có quyền p không (vai trò Quản trị luôn có mọi quyền) */
+export const can = (me: Me | null, p: Perm) =>
+  !!me && (me.roles.includes("admin") || me.perms.includes("*") || me.perms.includes(p));
+export const isAdmin = (me: Me | null) => !!me?.roles.includes("admin");
+/** Được làm việc với mọi công ty (chọn công ty khi lập chứng từ) */
+export const allCompanies = (me: Me | null) => can(me, "scope.all_companies");
+/** Được ghi chứng từ của công ty companyId cho tính năng f */
+export const canWriteFor = (me: Me | null, f: "requests" | "po" | "gate", companyId: string | null | undefined) =>
+  can(me, `${f}.write`) && (allCompanies(me) || (!!companyId && me?.companyId === companyId));
+/** Có ít nhất một quyền quản trị */
+export const canAdmin = (me: Me | null) =>
+  isAdmin(me) || (["admin.users", "admin.roles", "admin.workflows", "admin.catalog"] as const).some((p) => can(me, p));
 
 export interface Catalog {
   companies: { id: string; code: string; name: string }[];

@@ -1,4 +1,4 @@
-import { can, getMe } from "@/lib/data";
+import { allCompanies, can, getMe } from "@/lib/data";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PO_SELECT, loadPoFormData, type PoRow } from "@/lib/po-data";
 import { Alert, PageHeader } from "@/components/ui";
@@ -35,8 +35,8 @@ export default async function NewPoPage({
       ? { href: `/phieu/${d.request.id}`, label: `Phiếu ${d.request.no}` }
       : { href: "/don-dat-hang", label: "Đơn đặt hàng" };
   const canWrite =
-    can(me, "requester") &&
-    (me?.roles.includes("admin") || !d.request || me?.companyId === d.request.companyId);
+    can(me, "po.write") &&
+    (allCompanies(me) || !d.request || me?.companyId === d.request.companyId);
   const notApproved = d.request && !["approved", "ordered", "delivered"].includes(d.request.status);
 
   const lines: PoFormLine[] = src
@@ -76,7 +76,7 @@ export default async function NewPoPage({
           id={null}
           request={d.request}
           companies={d.companies.filter(
-            (c) => me?.roles.includes("admin") || me?.seesAll || c.id === me?.companyId,
+            (c) => allCompanies(me) || me?.seesAll || c.id === me?.companyId,
           )}
           suppliers={d.suppliers}
           materials={d.materials}

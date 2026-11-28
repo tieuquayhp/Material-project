@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { getCatalog, getMe } from "@/lib/data";
+import { allCompanies, getCatalog, getMe } from "@/lib/data";
 import { RequestForm } from "@/components/request-form/request-form";
 import { lineFromDb } from "@/components/request-form/defaults";
 import { Alert, PageHeader } from "@/components/ui";
@@ -29,7 +29,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
       />
       <RequestForm
         catalog={catalog}
-        lockCompany={!me?.roles.includes("admin")}
+        lockCompany={!allCompanies(me)}
         initial={{
           id: r.id,
           requestNo: r.request_no,

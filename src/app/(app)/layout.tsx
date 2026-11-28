@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { vi } from "@/lib/i18n/vi";
-import { can, getMe } from "@/lib/data";
+import { can, canAdmin, getMe } from "@/lib/data";
 import { signOut } from "@/lib/actions/requests";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Icon } from "@/components/icons";
@@ -10,24 +10,36 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const me = await getMe();
   // số phiếu đang chờ người dùng duyệt, hiện thành chấm đỏ trên menu
   let pending = 0;
-  if (can(me, "approver")) {
+  if (can(me, "requests.approve")) {
     const { data } = await (await supabaseServer()).rpc("my_pending_requests");
     pending = Array.isArray(data) ? data.length : 0;
   }
   // mục chính; Tổng quan là trang mở đầu, vào bằng logo
+  // mục Quản lý vật tư mở tab đầu tiên người dùng được xem
+  const vtHome = can(me, "requests.view")
+    ? "/phieu"
+    : can(me, "requests.approve")
+      ? "/cho-duyet"
+      : can(me, "po.view")
+        ? "/don-dat-hang"
+        : can(me, "materials.view")
+          ? "/vat-tu"
+          : null;
   const nav: NavItem[] = [
-    {
-      href: "/phieu",
-      label: "Quản lý vật tư",
-      short: "Vật tư",
-      icon: "box",
-      badge: pending,
-      match: ["/cho-duyet", "/don-dat-hang", "/vat-tu", "/nha-cung-cap"],
-    },
-    { href: "/thu-tuc", label: "Thủ tục", icon: "clipboard" },
-    ...(me?.roles.includes("admin")
-      ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem]
+    ...(vtHome
+      ? [
+          {
+            href: vtHome,
+            label: "Quản lý vật tư",
+            short: "Vật tư",
+            icon: "box",
+            badge: pending,
+            match: ["/phieu", "/cho-duyet", "/don-dat-hang", "/vat-tu", "/nha-cung-cap"],
+          } as NavItem,
+        ]
       : []),
+    ...(can(me, "gate.view") ? [{ href: "/thu-tuc", label: "Thủ tục", icon: "clipboard" } as NavItem] : []),
+    ...(canAdmin(me) ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem] : []),
   ];
   const initials =
     (me?.fullName || me?.email || "?").trim().split(/\s+/).at(-1)?.[0]?.toUpperCase() ?? "?";

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { can, getCatalog, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 import { gateStatusDot, type GatePassStatus } from "@/lib/gate-pass-types";
 import { formatDate, formatNumber } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
@@ -82,11 +83,12 @@ export default async function GatePassListPage({ searchParams }: { searchParams:
   };
   const activeFilters = ["cty", "status", "hl"].filter((k) => sp[k]).length + (q ? 1 : 0);
 
+  if (!can(me, "gate.view")) return <NoAccess what="giấy vào cổng" />;
   return (
     <section className="flex flex-col gap-4">
       <ThuTucTabs />
       <PageHeader title="Giấy vào cổng">
-        {can(me, "requester") && (
+        {can(me, "gate.write") && (
           <LinkButton href="/thu-tuc/giay-vao-cong/moi" primary icon="plus">
             Lập giấy
           </LinkButton>

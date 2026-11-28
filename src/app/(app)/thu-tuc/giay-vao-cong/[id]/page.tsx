@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { can, getMe } from "@/lib/data";
+import { can, canWriteFor, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 import { loadGatePass } from "@/lib/gate-pass-data";
 import { gateStatusDot } from "@/lib/gate-pass-types";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -16,7 +17,7 @@ export default async function GatePassDetailPage({ params }: { params: Promise<{
   const [me, g] = await Promise.all([getMe(), loadGatePass(id)]);
   if (!g) notFound();
   // quyền ghi giống RPC can_write_company: người lập cùng công ty hoặc quản trị
-  const writer = !!me?.roles.includes("admin") || (can(me, "requester") && me?.companyId === g.company_id);
+  const writer = canWriteFor(me, "gate", g.company_id);
   const editable = g.status === "draft" || g.status === "rejected";
   const crane = g.gate_pass_vehicles.filter((v) => v.is_crane);
   const range = g.bring_in_from === g.bring_in_to ? formatDate(g.bring_in_from) : `${formatDate(g.bring_in_from)} – ${formatDate(g.bring_in_to)}`;
@@ -34,6 +35,7 @@ export default async function GatePassDetailPage({ params }: { params: Promise<{
     ["Ghi chú nội bộ", g.note],
   ];
 
+  if (!can(me, "gate.view")) return <NoAccess what="giấy vào cổng" />;
   return (
     <section className="flex flex-col gap-4">
       <ThuTucTabs />
@@ -53,7 +55,7 @@ export default async function GatePassDetailPage({ params }: { params: Promise<{
         canSubmit={writer && g.status === "draft"}
         canRecord={writer && g.status === "submitted"}
         canCancel={writer && g.status !== "cancelled"}
-        canCopy={can(me, "requester")}
+        canCopy={can(me, "gate.write")}
       />
       {g.status === "rejected" && g.decision_note && <Alert>CĐT không đồng ý: {g.decision_note}</Alert>}
       {crane.length > 0 && (

@@ -1,4 +1,4 @@
-import { getMe } from "@/lib/data";
+import { can, getMe } from "@/lib/data";
 import { saveMaterial } from "@/lib/actions/catalog";
 import { AdminForm } from "@/components/admin-form";
 import { MaterialFields } from "@/components/catalog-fields";
@@ -11,7 +11,7 @@ export default async function NewMaterialPage() {
   return (
     <section className="flex flex-col gap-4">
       <PageHeader title="Thêm vật tư" back={{ href: "/vat-tu", label: "Vật tư" }} />
-      {!me?.roles.includes("admin") ? (
+      {!can(me, "materials.write") ? (
         <Alert>Chỉ quản trị mới thêm được vật tư.</Alert>
       ) : (
         <Card>
