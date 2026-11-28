@@ -193,7 +193,7 @@ người nhận hàng, công ty được báo nợ/phân bổ, và khối chữ 
   người thay thế; nhật ký ghi lại.
 - Không tìm thấy quy trình áp dụng cho công ty/loại phiếu: không cho gửi duyệt, báo quản trị cấu hình.
 - Luỹ kế thép kỳ trước chưa có (phiếu đầu tiên của một mã thép): luỹ kế trước = 0.
-- Mẫu Excel gốc có ô lỗi `#REF!` (cột Kg lần 1 của Thép D6, D8, D25): phải sửa mẫu trước khi dùng.
+- Mẫu Thép có các ô gộp dọc cho cả khối dòng (SL thiết kế, tỉ lệ %, mục đích, ngày): một giá trị cho cả phiếu.
 
 ## Requirements *(mandatory)*
 

@@ -123,7 +123,7 @@ phân quyền) nằm trong Postgres để không phụ thuộc UI.
 ## Phụ thuộc từ người dùng
 
 - Tạo Supabase project và Vercel project, cấp biến môi trường (không gửi khoá qua chat công khai).
-- Duyệt bản "mẫu sạch" của 2 file Excel và sửa 3 ô `#REF!` trong mẫu Thép.
+- Duyệt bản "mẫu sạch" của 2 file Excel (mẫu Thép đã được sửa `#REF!` ngày 2026-11-28).
 - Xác nhận bảng ánh xạ hạng mục và danh sách người dùng/người duyệt ban đầu.
 - Export collection `pdn` từ artifact hiện có (phiếu thêm/sửa trên web sau 12/10/2026).
 

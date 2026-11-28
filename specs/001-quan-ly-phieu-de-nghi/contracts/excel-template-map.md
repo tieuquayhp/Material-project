@@ -39,10 +39,33 @@ Toạ độ dưới đây lấy từ 2 file mẫu gốc, sẽ chốt lại trên
 }
 ```
 
-Mẫu Thép (`formType: "steel"`, sheet `Đợt 9-261119`): dòng vật tư từ 20, capacity 11 (20..30), cột
-`B` tên, `C` SL thiết kế, `D` chiều dài, `E` đơn trọng, `F..K` các lần cấp trước (cây/kg), `L/M` luỹ kế
-kỳ trước, `N` cây yêu cầu, `O` kg yêu cầu (giữ công thức), `P/Q` duyệt, `R/S` tồn kho, `T/U` luỹ kế
-(giữ công thức), `V` tỉ lệ %, `W` quy cách, `X` mục đích, `Y` ngày. Hàng tiêu đề lặp `17:19`.
+Mẫu Thép (`formType: "steel"`, sheet `Đợt 9-261119`, bản người dùng gửi lại 2026-11-28, cột A..S,
+vùng in `$A$1:$S$48`, lặp tiêu đề `17:19`): dòng vật tư 20..30 (capacity 11).
+
+| Cột | Nội dung | Ghi |
+|-----|----------|-----|
+| A | STT | ghi |
+| B | Tên vật tư | ghi |
+| C | SL thiết kế (tấn) | **gộp dọc C20:C30**, một giá trị cho cả phiếu |
+| D | Quy cách / chiều dài cây (md) | ghi |
+| E | Đơn trọng (kg/m) | ghi |
+| F / G | KL cấp đến CT hết kỳ trước (cây / kg) | ghi (từ luỹ kế `prev_pcs`, `prev_kg`) |
+| H | Kỳ này – Yêu cầu (cây) | ghi |
+| I | Kỳ này – Yêu cầu (kg) | **giữ công thức** `=+ROUND(H*$E*$D,0)` (dòng 20–21 trong mẫu đang là số, ghi giá trị) |
+| J / K | Kỳ này – Duyệt (cây / kg) | ghi (K = J × E × D, tính ở app) |
+| L / M | Tồn kho (cây / kg) | ghi |
+| N / O | Luỹ kế đã cấp và đề xuất | **giữ công thức** `=+F+H`, `=+G+I` |
+| P | Tỉ lệ % | **gộp dọc P20:P30** |
+| Q | Nhãn hiệu, quy cách | gộp `Q20:Q21`, `Q22:Q30` trong mẫu; app gộp lại theo nhóm giá trị giống nhau |
+| R | Mục đích sử dụng | **gộp dọc R20:R30** |
+| S | Ngày đề nghị cấp | **gộp dọc S20:S30** |
+
+Chân phiếu: địa điểm giao hàng `A32`, người nhận `C33`, báo nợ cho công ty `A34`; chữ ký: BĐH/Bộ phận
+vật tư `A43`, Chỉ huy trưởng `K43`, Người đề nghị `R43`; dòng 45: PTGĐ `A45`, Phòng Xây lắp `E45`,
+Phòng Kinh doanh `K45`.
+
+Khi chèn dòng, các ô gộp dọc của khối dòng vật tư (C, P, R, S và Q) MUST được kéo dài theo.
+Mẫu còn ~805 defined name ẩn thừa (`__`, `…tu4`): bản "mẫu sạch" sẽ bỏ chúng.
 
 Quy tắc:
 
