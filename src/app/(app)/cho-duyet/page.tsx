@@ -2,9 +2,17 @@ import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
-import { Alert } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { Alert, EmptyState, PageHeader, RowList, rowLinkCls } from "@/components/ui";
 
-type Row = { id: string; request_no: string; request_date: string; form_type: keyof typeof vi.formType; company_id: string; current_step_order: number };
+type Row = {
+  id: string;
+  request_no: string;
+  request_date: string;
+  form_type: keyof typeof vi.formType;
+  company_id: string;
+  current_step_order: number;
+};
 
 export default async function PendingPage() {
   const sb = await supabaseServer();
@@ -14,25 +22,38 @@ export default async function PendingPage() {
   const cname = new Map((companies ?? []).map((c) => [c.id, c.name]));
 
   return (
-    <section className="flex flex-col gap-3">
-      <h1 className="text-xl font-bold">Chờ tôi duyệt</h1>
+    <section className="flex flex-col gap-4">
+      <PageHeader title="Chờ tôi duyệt">
+        {rows.length > 0 && (
+          <span className="num text-sm text-[var(--muted)]">{rows.length} phiếu</span>
+        )}
+      </PageHeader>
       {error && <Alert>{vi.errors.UNKNOWN}</Alert>}
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[var(--line)] p-6 text-center text-[var(--muted)]">Không có phiếu nào đang chờ bạn duyệt.</p>
+        <EmptyState>Không có phiếu nào đang chờ bạn duyệt.</EmptyState>
       ) : (
-        <ul className="divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
+        <RowList>
           {rows.map((r) => (
             <li key={r.id}>
-              <Link href={`/phieu/${r.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg)]">
-                <div className="min-w-0">
-                  <p className="font-semibold">{r.request_no} <span className="text-xs font-normal text-[var(--muted)]">· {cname.get(r.company_id)} · {vi.formType[r.form_type]}</span></p>
-                  <p className="text-xs text-[var(--muted)]">{formatDate(r.request_date)} · bước {r.current_step_order}</p>
+              <Link href={`/phieu/${r.id}`} className={rowLinkCls}>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <p className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="num font-semibold">{r.request_no}</span>
+                    <span className="text-xs text-[var(--muted)]">
+                      {cname.get(r.company_id)} · {vi.formType[r.form_type]}
+                    </span>
+                  </p>
+                  <p className="num text-xs text-[var(--muted)]">
+                    {formatDate(r.request_date)} · Bước {r.current_step_order}
+                  </p>
                 </div>
-                <span className="text-sm font-semibold text-[var(--accent)]">Mở ›</span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[var(--link)]">
+                  Xem và duyệt <Icon name="right" />
+                </span>
               </Link>
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
     </section>
   );

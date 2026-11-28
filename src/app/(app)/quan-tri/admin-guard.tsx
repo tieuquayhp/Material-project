@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { getMe } from "@/lib/data";
-import { Alert } from "@/components/ui";
+import { Alert, PageHeader } from "@/components/ui";
+import { SubTabs } from "@/components/nav-links";
 
 const tabs = [
   { href: "/quan-tri/nguoi-dung", label: "Người dùng" },
@@ -14,13 +14,9 @@ export async function AdminShell({ title, children }: { title: string; children:
   const me = await getMe();
   if (!me?.roles.includes("admin")) return <Alert>Chỉ quản trị mới vào được mục này.</Alert>;
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2 text-sm">
-        {tabs.map((t) => (
-          <Link key={t.href} href={t.href} className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1 font-semibold">{t.label}</Link>
-        ))}
-      </div>
-      <h1 className="text-xl font-bold">{title}</h1>
+    <section className="flex flex-col gap-4">
+      <SubTabs items={tabs} />
+      <PageHeader title={title} />
       {children}
     </section>
   );

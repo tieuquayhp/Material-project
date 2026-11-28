@@ -1,37 +1,83 @@
 import Link from "next/link";
 import { vi } from "@/lib/i18n/vi";
-import { getMe } from "@/lib/data";
+import { can, getMe } from "@/lib/data";
 import { signOut } from "@/lib/actions/requests";
-
-const nav = [
-  { href: "/phieu", label: "Phiếu đề nghị" },
-  { href: "/cho-duyet", label: "Chờ tôi duyệt" },
-  { href: "/tong-quan", label: "Tổng quan" },
-];
+import { supabaseServer } from "@/lib/supabase/server";
+import { Icon } from "@/components/icons";
+import { MainNav, type NavItem } from "@/components/nav-links";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe();
+  // số phiếu đang chờ người dùng duyệt, hiện thành chấm đỏ trên menu
+  let pending = 0;
+  if (can(me, "approver")) {
+    const { data } = await (await supabaseServer()).rpc("my_pending_requests");
+    pending = Array.isArray(data) ? data.length : 0;
+  }
+  const nav: NavItem[] = [
+    { href: "/phieu", label: "Phiếu đề nghị", short: "Phiếu", icon: "file" },
+    {
+      href: "/cho-duyet",
+      label: "Chờ tôi duyệt",
+      short: "Chờ duyệt",
+      icon: "inbox",
+      badge: pending,
+    },
+    { href: "/tong-quan", label: "Tổng quan", icon: "chart" },
+    ...(me?.roles.includes("admin")
+      ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem]
+      : []),
+  ];
+  const initials =
+    (me?.fullName || me?.email || "?").trim().split(/\s+/).at(-1)?.[0]?.toUpperCase() ?? "?";
+
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4">
-      <header className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-lg font-bold">{vi.app.name}</p>
+    <>
+      <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+          <Link href="/phieu" className="flex min-w-0 items-center gap-2.5">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--accent)] text-[var(--on-accent)]">
+              <Icon name="file" />
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-sm font-bold">{vi.app.name}</span>
+              <span className="hidden truncate text-xs text-[var(--muted)] lg:block">
+                {vi.app.project}
+              </span>
+            </span>
+          </Link>
+          <div className="ml-2">
+            <MainNav items={nav} variant="top" />
+          </div>
           {me && (
-            <form action={signOut} className="flex min-w-0 items-center gap-2 text-xs text-[var(--muted)]">
-              <span className="truncate">{me.fullName || me.email}{me.unitName ? ` · ${me.unitName}` : ""}</span>
-              <button className="shrink-0 rounded-lg border border-[var(--line)] px-3 py-1 font-semibold">Đăng xuất</button>
+            <form action={signOut} className="ml-auto flex min-w-0 items-center gap-2">
+              <span className="hidden min-w-0 text-right leading-tight md:block">
+                <span className="block truncate text-sm font-semibold">
+                  {me.fullName || me.email}
+                </span>
+                {me.unitName && (
+                  <span className="block truncate text-xs text-[var(--muted)]">{me.unitName}</span>
+                )}
+              </span>
+              <span
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent)]"
+                aria-hidden="true"
+              >
+                {initials}
+              </span>
+              <button
+                title="Đăng xuất"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
+              >
+                <Icon name="logout" />
+                <span className="sr-only">Đăng xuất</span>
+              </button>
             </form>
           )}
         </div>
-        <nav className="sticky top-0 flex gap-1 overflow-x-auto rounded-full border border-[var(--line)] bg-[var(--surface)] p-1">
-          {[...nav, ...(me?.roles.includes("admin") ? [{ href: "/quan-tri", label: "Quản trị" }] : [])].map((n) => (
-            <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-[var(--muted)] hover:text-[var(--fg)]">
-              {n.label}
-            </Link>
-          ))}
-        </nav>
       </header>
-      {children}
-    </div>
+      <MainNav items={nav} variant="bottom" />
+      <main className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 sm:py-6">{children}</main>
+    </>
   );
 }

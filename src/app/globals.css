@@ -1,24 +1,86 @@
 @import "tailwindcss";
 
+/* Bảng màu: xanh navy doanh nghiệp, nền xám lạnh, viền đủ đậm để thấy rõ ngoài công trường */
 :root {
-  --bg: #f3f4fb;
+  --bg: #f4f6fa;
   --surface: #ffffff;
-  --fg: #1c2040;
-  --muted: #575e7a;
-  --line: #e2e5f2;
-  --accent: #4f46e5;
+  --surface-2: #eef2f7;
+  --fg: #0f172a;
+  --muted: #526077;
+  --line: #d5dce6;
+  --accent: #1e3a5f;
+  --accent-hover: #172e4c;
+  --on-accent: #ffffff;
+  --accent-soft: #e4ecf6;
+  --link: #1d4ed8;
+  --danger: #b91c1c;
+  --ring: #2563eb;
+  --tabbar-h: 0px;
+  color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1120;
-    --surface: #171b30;
-    --fg: #e8eaf7;
-    --muted: #9ba2c2;
-    --line: #2a3052;
-    --accent: #8c94ff;
+    --bg: #0b1220;
+    --surface: #131c2e;
+    --surface-2: #1a2538;
+    --fg: #e6ebf3;
+    --muted: #9aa8bd;
+    --line: #2a3850;
+    --accent: #9cc0f0;
+    --accent-hover: #b6d1f5;
+    --on-accent: #0b1220;
+    --accent-soft: #1c2c45;
+    --link: #93c5fd;
+    --danger: #fca5a5;
+    --ring: #93c5fd;
+    color-scheme: dark;
   }
 }
+/* Thanh điều hướng dưới cùng chỉ có trên điện thoại */
+@media (max-width: 639px) {
+  :root {
+    --tabbar-h: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
 body {
   background: var(--bg);
   color: var(--fg);
+  padding-bottom: var(--tabbar-h);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Vòng focus rõ ràng cho bàn phím, không hiện khi bấm chuột */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+:where(button, summary, a, label:has(input[type="checkbox"]), select) {
+  cursor: pointer;
+}
+:where(button:disabled, select:disabled, input:disabled) {
+  cursor: not-allowed;
+}
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

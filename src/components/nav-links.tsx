@@ -1,0 +1,120 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icon, type IconName } from "@/components/icons";
+import { cx } from "@/components/ui";
+
+export type NavItem = {
+  href: string;
+  label: string;
+  short?: string;
+  icon?: IconName;
+  badge?: number;
+};
+
+const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+
+/** Thanh điều hướng chính: ngang trên máy tính, cố định dưới cùng trên điện thoại */
+export function MainNav({ items, variant }: { items: NavItem[]; variant: "top" | "bottom" }) {
+  const path = usePathname();
+  if (variant === "top")
+    return (
+      <nav aria-label="Điều hướng chính" className="hidden gap-1 sm:flex">
+        {items.map((n) => {
+          const on = isActive(path, n.href);
+          return (
+            <Link
+              key={n.href}
+              href={n.href}
+              aria-current={on ? "page" : undefined}
+              className={cx(
+                "inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors duration-150",
+                on
+                  ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                  : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]",
+              )}
+            >
+              {n.icon && <Icon name={n.icon} />}
+              {n.label}
+              {!!n.badge && <Count n={n.badge} />}
+            </Link>
+          );
+        })}
+      </nav>
+    );
+  return (
+    <nav
+      aria-label="Điều hướng chính"
+      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-[var(--line)] bg-[var(--surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+    >
+      {items.map((n) => {
+        const on = isActive(path, n.href);
+        return (
+          <Link
+            key={n.href}
+            href={n.href}
+            aria-current={on ? "page" : undefined}
+            className={cx(
+              "relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold",
+              on ? "text-[var(--accent)]" : "text-[var(--muted)]",
+            )}
+          >
+            <span
+              className={cx(
+                "relative flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+                on && "bg-[var(--accent-soft)]",
+              )}
+            >
+              {n.icon && <Icon name={n.icon} className="size-5" />}
+              {!!n.badge && (
+                <span className="absolute -top-1 right-0">
+                  <Count n={n.badge} />
+                </span>
+              )}
+            </span>
+            {n.short ?? n.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function Count({ n }: { n: number }) {
+  return (
+    <span className="num inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] leading-5 font-bold text-white">
+      {n > 99 ? "99+" : n}
+      <span className="sr-only"> phiếu</span>
+    </span>
+  );
+}
+
+/** Thanh tab phụ (trang quản trị) */
+export function SubTabs({ items }: { items: NavItem[] }) {
+  const path = usePathname();
+  return (
+    <nav aria-label="Mục quản trị" className="-mx-4 overflow-x-auto px-4">
+      <div className="flex w-max gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
+        {items.map((t) => {
+          const on = isActive(path, t.href);
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={on ? "page" : undefined}
+              className={cx(
+                "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-150",
+                on
+                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                  : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]",
+              )}
+            >
+              {t.label}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
