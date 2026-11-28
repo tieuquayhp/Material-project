@@ -19,6 +19,7 @@
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "@xmldom/xmldom": "^0.9.12",
+    "exceljs": "4.4.0",
     "jszip": "^3.10.2",
     "next": "^15.5.29",
     "pdfmake": "0.2.23",

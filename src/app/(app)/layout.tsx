@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       short: "Phiếu",
       icon: "file",
       badge: pending,
-      match: ["/cho-duyet"],
+      match: ["/cho-duyet", "/don-dat-hang"],
     },
     { href: "/vat-tu", label: "Vật tư", icon: "box" },
     ...(me?.roles.includes("admin")
