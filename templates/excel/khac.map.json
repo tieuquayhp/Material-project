@@ -1,6 +1,6 @@
 {
   "formType": "other",
-  "file": "de-xuat-vat-tu-khac.xlsx",
+  "file": "de-xuat-vat-tu-khac.clean.xlsx",
   "sheet": "30052026",
   "header": {
     "A1": "CÔNG TY {companyNameUpper}",

@@ -118,7 +118,7 @@ export class XlsxPackage {
     for (const p of this.dirty) {
       let s = ser.serializeToString(this.docs.get(p)!);
       if (!s.startsWith("<?xml")) s = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n${s}`;
-      this.zip.file(p, s);
+      this.zip.file(p, s, { createFolders: false });
     }
     return this.zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
   }

@@ -1,6 +1,6 @@
 {
   "formType": "steel",
-  "file": "de-xuat-vat-tu-thep.xlsx",
+  "file": "de-xuat-vat-tu-thep.clean.xlsx",
   "sheet": "Đợt 9-261119",
   "header": {
     "A1": "CÔNG TY {companyNameUpper}",
