@@ -18,6 +18,7 @@ export const vi = {
     payment_file: "Hồ sơ TT",
     debit_file: "Hồ sơ báo nợ",
   },
+  poStatus: { open: "Chưa nhận đủ", received: "Đã nhận đủ", cancelled: "Đã huỷ" },
   errors: {
     VALIDATION: "Dữ liệu chưa hợp lệ",
     DUPLICATE_NO: "Số phiếu đã tồn tại trong công ty này",
@@ -33,6 +34,13 @@ export const vi = {
     NOT_ALLOWED: "Bạn không có quyền thực hiện thao tác này",
     DUPLICATE_EMAIL: "Email này đã có tài khoản",
     DUPLICATE_NAME: "Tên hoặc mã này đã tồn tại",
+    PO_OVER_ORDERED: "Tổng số đặt vượt số duyệt của phiếu, cần xác nhận đặt vượt",
+    PO_REQUEST_NOT_APPROVED: "Chỉ đặt hàng được cho phiếu đã duyệt",
+    PO_DUPLICATE_NO: "Số đơn đặt hàng đã tồn tại",
+    PO_CANCELLED: "Đơn đã huỷ nên không sửa được",
+    PO_HAS_RECEIPTS: "Đơn đã nhận hàng nên không xoá được, hãy huỷ đơn",
+    IN_USE:
+      "Đang được dùng trong phiếu hoặc đơn đặt hàng nên không xoá được, hãy bỏ chọn Đang dùng",
     UNKNOWN: "Có lỗi xảy ra, vui lòng thử lại",
   },
   warnings: {

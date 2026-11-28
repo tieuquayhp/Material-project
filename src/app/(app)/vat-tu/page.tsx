@@ -3,6 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { getMe } from "@/lib/data";
 import { formatNumber } from "@/lib/format";
 import { Icon } from "@/components/icons";
+import { RequestTabs } from "@/components/request-tabs";
 import {
   Alert,
   Button,
@@ -79,10 +80,11 @@ export default async function MaterialsCatalogPage({ searchParams }: { searchPar
 
   return (
     <section className="flex flex-col gap-4">
+      <RequestTabs />
       <PageHeader title="Danh mục vật tư">
         {me?.roles.includes("admin") && (
-          <LinkButton href="/quan-tri/vat-tu" icon="pencil">
-            Sửa danh mục
+          <LinkButton href="/vat-tu/moi" icon="plus" primary>
+            Thêm vật tư
           </LinkButton>
         )}
       </PageHeader>
@@ -152,7 +154,12 @@ export default async function MaterialsCatalogPage({ searchParams }: { searchPar
             >
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-semibold">{m.name}</span>
+                  <Link
+                    href={`/vat-tu/${m.id}`}
+                    className="font-semibold text-[var(--fg)] underline-offset-2 hover:text-[var(--link)] hover:underline"
+                  >
+                    {m.name}
+                  </Link>
                   <span className="text-xs text-[var(--muted)]">
                     {m.unit}
                     {m.code ? ` · ${m.code}` : ""}
