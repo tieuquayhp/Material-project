@@ -49,7 +49,10 @@ export function AttachmentsPanel({
     if (!preview) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPreview(null);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      URL.revokeObjectURL(preview.url); // giải phóng bản file tạm khi đóng hoặc mở file khác
+    };
   }, [preview]);
 
   async function upload(files: FileList | null) {
@@ -70,21 +73,20 @@ export function AttachmentsPanel({
       // ghi file vào Storage trước, rồi mới ghi dòng hồ sơ; policy kiểm quyền theo công ty của phiếu
       const up = await sb.storage
         .from(BUCKET)
-        .upload(path, f, { contentType: mime, upsert: false });
+        // Storage lấy kiểu file theo chính Blob, nên gắn lại mime để trình duyệt xem được trực tiếp
+        .upload(path, new Blob([f], { type: mime }), { contentType: mime, upsert: false });
       if (up.error) {
         setBusy("");
         return setMsg({ tone: "error", text: `Không tải được “${f.name}”: ${up.error.message}` });
       }
-      const ins = await sb
-        .from("attachments")
-        .insert({
-          request_id: requestId,
-          slot,
-          file_name: f.name,
-          mime,
-          size: f.size,
-          storage_path: path,
-        });
+      const ins = await sb.from("attachments").insert({
+        request_id: requestId,
+        slot,
+        file_name: f.name,
+        mime,
+        size: f.size,
+        storage_path: path,
+      });
       if (ins.error) {
         setBusy("");
         return setMsg({
@@ -114,9 +116,23 @@ export function AttachmentsPanel({
   async function open(a: Attachment) {
     const url = await signedUrl(a);
     if (!url) return;
-    if (previewable(a.mime)) setPreview({ name: a.file_name, url, mime: a.mime });
-    else window.open(url, "_blank", "noopener");
+    if (!previewable(a.mime)) return void window.open(url, "_blank", "noopener");
+    // file cũ có thể lưu kiểu application/octet-stream khiến trình duyệt bắt tải về;
+    // tải về bộ nhớ rồi gắn đúng kiểu để xem ngay trong trang
+    setBusy(`Đang mở ${a.file_name}`);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = new Blob([await res.blob()], { type: a.mime });
+      setPreview({ name: a.file_name, url: URL.createObjectURL(blob), mime: a.mime });
+    } catch {
+      setMsg({ tone: "error", text: "Không mở được file, hãy thử lại" });
+    } finally {
+      setBusy("");
+    }
   }
+
+  const closePreview = () => setPreview(null);
 
   async function remove(a: Attachment) {
     const sb = supabaseBrowser();
@@ -314,7 +330,7 @@ export function AttachmentsPanel({
           aria-modal="true"
           aria-label={preview.name}
           className="fixed inset-0 z-50 flex flex-col bg-black/70 p-2 sm:p-6"
-          onClick={() => setPreview(null)}
+          onClick={closePreview}
         >
           <div
             className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-[var(--surface)]"
@@ -336,7 +352,7 @@ export function AttachmentsPanel({
                 className="px-2.5"
                 aria-label="Đóng"
                 autoFocus
-                onClick={() => setPreview(null)}
+                onClick={closePreview}
               />
             </div>
             {preview.mime.startsWith("image/") ? (
