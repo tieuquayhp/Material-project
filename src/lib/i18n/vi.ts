@@ -18,6 +18,19 @@ export const vi = {
     payment_file: "Hồ sơ TT",
     debit_file: "Hồ sơ báo nợ",
   },
+  gatePassStatus: {
+    draft: "Nháp",
+    submitted: "Chờ duyệt",
+    approved: "Đã duyệt",
+    rejected: "Bị trả lại",
+    cancelled: "Đã huỷ",
+  },
+  gatePassPurpose: {
+    delivery: "Giao vật tư",
+    work: "Thi công",
+    equipment: "Đưa máy, thiết bị vào",
+    visit: "Làm việc, khác",
+  },
   errors: {
     VALIDATION: "Dữ liệu chưa hợp lệ",
     DUPLICATE_NO: "Số phiếu đã tồn tại trong công ty này",
@@ -33,6 +46,11 @@ export const vi = {
     NOT_ALLOWED: "Bạn không có quyền thực hiện thao tác này",
     DUPLICATE_EMAIL: "Email này đã có tài khoản",
     DUPLICATE_NAME: "Tên hoặc mã này đã tồn tại",
+    GP_NOT_EDITABLE: "Giấy đã gửi duyệt hoặc đã duyệt nên không sửa được",
+    GP_EMPTY: "Cần ít nhất một người hoặc một xe",
+    GP_BAD_DATES: "Ngày hết hạn phải từ ngày bắt đầu trở đi",
+    GP_DUPLICATE_NO: "Số giấy đã tồn tại",
+    GP_BAD_STATUS: "Trạng thái giấy không cho phép thao tác này",
     UNKNOWN: "Có lỗi xảy ra, vui lòng thử lại",
   },
   warnings: {

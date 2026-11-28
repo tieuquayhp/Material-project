@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const { data } = await (await supabaseServer()).rpc("my_pending_requests");
     pending = Array.isArray(data) ? data.length : 0;
   }
-  // 3 mục chính; Tổng quan là trang mở đầu, vào bằng logo
+  // các mục chính; Tổng quan là trang mở đầu, vào bằng logo
   const nav: NavItem[] = [
     {
       href: "/phieu",
@@ -25,6 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       match: ["/cho-duyet"],
     },
     { href: "/vat-tu", label: "Vật tư", icon: "box" },
+    { href: "/thu-tuc", label: "Thủ tục", icon: "clipboard" },
     ...(me?.roles.includes("admin")
       ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem]
       : []),
