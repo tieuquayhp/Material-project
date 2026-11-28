@@ -34,7 +34,7 @@ export interface GatePassDetail {
   companies: { name: string; number_suffix: string; number_aliases: string[] } | null;
   suppliers: { name: string } | null;
   creator: { full_name: string } | null;
-  gate_pass_items: { line_no: number; name: string; register_no: string; item_type: string; unit: string; qty: number | null; remark: string }[];
+  gate_pass_items: { line_no: number; name: string; register_no: string; item_type: string; unit: string; qty: number | null; remark: string; receiver_company_id: string | null; plate_no: string; receiver: { name: string } | null }[];
   gate_pass_vehicles: {
     line_no: number;
     plate_no: string;
@@ -56,7 +56,7 @@ export async function loadGatePass(id: string): Promise<GatePassDetail | null> {
     .select(
       `*, companies(name, number_suffix, number_aliases), suppliers(name),
        creator:profiles!gate_passes_created_by_fkey(full_name),
-       gate_pass_items(line_no, name, register_no, item_type, unit, qty, remark),
+       gate_pass_items(line_no, name, register_no, item_type, unit, qty, remark, receiver_company_id, plate_no, receiver:companies(name)),
        gate_pass_vehicles(line_no, plate_no, vehicle_type, is_crane, driver_name, driver_id_number, driver_address, driver_phone, driver_company)`,
     )
     .eq("id", id)

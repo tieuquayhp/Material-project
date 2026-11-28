@@ -8,6 +8,9 @@ export interface GateItem {
   itemType: string;
   unit: string;
   qty: string;
+  /** công ty nhận hàng của dòng này và xe chở, dùng để ghép ghi chú "Cấp BĐVĐ xe …" */
+  receiverId: string;
+  plateNo: string;
   remark: string;
 }
 export interface GateVehicle {
@@ -48,7 +51,13 @@ export interface GatePassValues {
 }
 
 const k = () => Math.random().toString(36).slice(2);
-export const emptyItem = (): GateItem => ({ key: k(), name: "", registerNo: "", itemType: "", unit: "", qty: "", remark: "" });
+export const emptyItem = (receiverId = ""): GateItem => ({
+  key: k(), name: "", registerNo: "", itemType: "", unit: "", qty: "", receiverId, plateNo: "", remark: "",
+});
+
+/** Ghi chú theo mẫu LP1PP: "Cấp BĐVĐ xe 67C-122.98" */
+export const itemRemark = (short: string, plate: string) =>
+  [short && `Cấp ${short}`, plate && `xe ${plate}`].filter(Boolean).join(" ");
 export const emptyVehicle = (): GateVehicle => ({
   key: k(),
   plateNo: "",

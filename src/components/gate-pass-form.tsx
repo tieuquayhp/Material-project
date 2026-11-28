@@ -5,12 +5,13 @@ import { saveGatePass } from "@/lib/actions/gate-passes";
 import {
   emptyItem,
   emptyVehicle,
+  itemRemark,
   type GateItem,
   type GatePassValues,
   type GateVehicle,
 } from "@/lib/gate-pass-types";
 import { Icon } from "@/components/icons";
-import { Alert, Button, Card, Field, SectionTitle, cx, inputCls } from "@/components/ui";
+import { Alert, Button, Card, Field, SectionTitle, inputCls } from "@/components/ui";
 
 export function GatePassForm(p: {
   id: string | null;
@@ -33,7 +34,13 @@ export function GatePassForm(p: {
     setV((s) => ({ ...s, vehicles: s.vehicles.map((x) => (x.key === key ? { ...x, ...patch } : x)) }));
 
   const unitOf = useMemo(() => new Map(p.materials.map((m) => [m.name.trim().toLowerCase(), m.unit])), [p.materials]);
-  const short = p.companies.find((c) => c.id === v.companyId)?.short ?? "";
+  const shortOf = (id: string) => p.companies.find((c) => c.id === id)?.short ?? "";
+  // dòng mới mặc định cấp cho công ty lập giấy, đi trên xe đầu tiên
+  const newItem = () => {
+    const it = emptyItem(v.companyId);
+    const plate = v.vehicles[0]?.plateNo.trim() ?? "";
+    return { ...it, plateNo: plate, remark: itemRemark(shortOf(v.companyId), plate) };
+  };
   const plates = v.vehicles.map((x) => x.plateNo.trim()).filter(Boolean);
   const hasCrane = v.vehicles.some((x) => x.isCrane);
 
@@ -61,7 +68,7 @@ export function GatePassForm(p: {
           <Field label="Số giấy" hint="Để trống: tự đánh 0001.MAT.BDCC.LP1PP.yyyymmdd">
             <input className={inputCls} value={v.passNo} onChange={(e) => set("passNo", e.target.value)} />
           </Field>
-          <Field label="Công ty nhận hàng">
+          <Field label="Công ty lập giấy" hint="Mỗi dòng vật tư chọn công ty nhận riêng">
             <select
               className={inputCls}
               value={v.companyId}
@@ -247,99 +254,129 @@ export function GatePassForm(p: {
       </Card>
 
       <Card>
-        <SectionTitle>2. Vật tư thiết bị ({v.items.length})</SectionTitle>
+        <SectionTitle aside="Mỗi dòng chọn công ty nhận và xe, ghi chú tự điền như mẫu">
+          2. Vật tư thiết bị ({v.items.length})
+        </SectionTitle>
         <datalist id="gp-materials">
           {p.materials.map((m) => (
             <option key={m.name} value={m.name} />
           ))}
         </datalist>
+        <datalist id="gp-plates">
+          {plates.map((pl) => (
+            <option key={pl} value={pl} />
+          ))}
+        </datalist>
         <div className="flex flex-col gap-3">
           {v.items.map((x, i) => (
-            <div
-              key={x.key}
-              className="grid grid-cols-2 gap-2 border-b border-[var(--line)] pb-3 last:border-0 sm:grid-cols-[2rem_2.2fr_1fr_1fr_0.7fr_0.8fr_1.8fr_auto]"
-            >
-              <span className="num hidden self-center text-sm text-[var(--muted)] sm:block">{i + 1}</span>
-              <input
-                className={`${inputCls} col-span-2 sm:col-span-1`}
-                aria-label={`Tên vật tư ${i + 1}`}
-                placeholder="Tên vật tư thiết bị"
-                list="gp-materials"
-                value={x.name}
-                onChange={(e) => {
-                  const unit = unitOf.get(e.target.value.trim().toLowerCase());
-                  setItem(x.key, unit && !x.unit ? { name: e.target.value, unit } : { name: e.target.value });
-                }}
-              />
-              <input
-                className={inputCls}
-                aria-label="Số đăng ký"
-                placeholder="Số đăng ký"
-                value={x.registerNo}
-                onChange={(e) => setItem(x.key, { registerNo: e.target.value })}
-              />
-              <input
-                className={inputCls}
-                aria-label="Chủng loại"
-                placeholder="Chủng loại"
-                value={x.itemType}
-                onChange={(e) => setItem(x.key, { itemType: e.target.value })}
-              />
-              <input
-                className={inputCls}
-                aria-label="Đơn vị tính"
-                placeholder="ĐVT"
-                value={x.unit}
-                onChange={(e) => setItem(x.key, { unit: e.target.value })}
-              />
-              <input
-                className={`${inputCls} num text-right`}
-                aria-label="Số lượng"
-                placeholder="SL"
-                inputMode="decimal"
-                value={x.qty}
-                onChange={(e) => setItem(x.key, { qty: e.target.value })}
-              />
-              <div className="col-span-2 flex gap-1 sm:col-span-1">
+            <div key={x.key} className="flex flex-col gap-2 border-b border-[var(--line)] pb-3 last:border-0">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-[2rem_2.4fr_0.7fr_0.8fr_1fr_1.2fr_auto]">
+                <span className="num hidden self-center text-sm text-[var(--muted)] sm:block">{i + 1}</span>
+                <input
+                  className={`${inputCls} col-span-2 sm:col-span-1`}
+                  aria-label={`Tên vật tư ${i + 1}`}
+                  placeholder="Tên vật tư thiết bị"
+                  list="gp-materials"
+                  value={x.name}
+                  onChange={(e) => {
+                    const unit = unitOf.get(e.target.value.trim().toLowerCase());
+                    setItem(x.key, unit && !x.unit ? { name: e.target.value, unit } : { name: e.target.value });
+                  }}
+                />
                 <input
                   className={inputCls}
-                  aria-label="Ghi chú"
-                  placeholder="Ghi chú"
+                  aria-label="Đơn vị tính"
+                  placeholder="ĐVT"
+                  value={x.unit}
+                  onChange={(e) => setItem(x.key, { unit: e.target.value })}
+                />
+                <input
+                  className={`${inputCls} num text-right`}
+                  aria-label="Số lượng"
+                  placeholder="SL"
+                  inputMode="decimal"
+                  value={x.qty}
+                  onChange={(e) => setItem(x.key, { qty: e.target.value })}
+                />
+                <select
+                  className={inputCls}
+                  aria-label="Cấp cho công ty"
+                  title="Công ty nhận hàng"
+                  value={x.receiverId}
+                  onChange={(e) =>
+                    setItem(x.key, { receiverId: e.target.value, remark: itemRemark(shortOf(e.target.value), x.plateNo) })
+                  }
+                >
+                  <option value="">Cấp cho…</option>
+                  {p.companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      Cấp {c.short}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  className={inputCls}
+                  aria-label="Xe chở"
+                  placeholder="Xe (biển số)"
+                  list="gp-plates"
+                  value={x.plateNo}
+                  onChange={(e) => {
+                    const plate = e.target.value.toUpperCase();
+                    setItem(x.key, { plateNo: plate, remark: itemRemark(shortOf(x.receiverId), plate) });
+                  }}
+                />
+                <Button
+                  type="button"
+                  className="px-3"
+                  title="Xoá dòng"
+                  onClick={() => set("items", v.items.filter((y) => y.key !== x.key))}
+                >
+                  <Icon name="trash" />
+                  <span className="sr-only">Xoá vật tư {i + 1}</span>
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:ml-10 sm:grid-cols-[1fr_1fr_2.2fr] sm:pr-12">
+                <input
+                  className={inputCls}
+                  aria-label="Số đăng ký"
+                  placeholder="Số đăng ký"
+                  value={x.registerNo}
+                  onChange={(e) => setItem(x.key, { registerNo: e.target.value })}
+                />
+                <input
+                  className={inputCls}
+                  aria-label="Chủng loại"
+                  placeholder="Chủng loại"
+                  value={x.itemType}
+                  onChange={(e) => setItem(x.key, { itemType: e.target.value })}
+                />
+                <input
+                  className={`${inputCls} col-span-2 sm:col-span-1`}
+                  aria-label="Ghi chú in ra"
+                  placeholder="Ghi chú in ra (tự điền: Cấp BĐVĐ xe …)"
                   value={x.remark}
                   onChange={(e) => setItem(x.key, { remark: e.target.value })}
                 />
-                {plates.length > 0 && (
-                  <select
-                    className={cx(inputCls, "w-auto shrink-0 px-2")}
-                    aria-label="Điền ghi chú theo xe"
-                    title="Điền ghi chú “Cấp … xe …”"
-                    value=""
-                    onChange={(e) => e.target.value && setItem(x.key, { remark: `Cấp ${short} xe ${e.target.value}`.replace("  ", " ") })}
-                  >
-                    <option value="">Xe</option>
-                    {plates.map((pl) => (
-                      <option key={pl} value={pl}>
-                        {pl}
-                      </option>
-                    ))}
-                  </select>
-                )}
               </div>
-              <Button
-                type="button"
-                className="px-3"
-                title="Xoá dòng"
-                onClick={() => set("items", v.items.filter((y) => y.key !== x.key))}
-              >
-                <Icon name="trash" />
-                <span className="sr-only">Xoá vật tư {i + 1}</span>
-              </Button>
             </div>
           ))}
-          <div>
-            <Button type="button" icon="plus" onClick={() => set("items", [...v.items, emptyItem()])}>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" icon="plus" onClick={() => set("items", [...v.items, newItem()])}>
               Thêm vật tư
             </Button>
+            {v.items.length > 0 && (
+              <Button
+                type="button"
+                icon="copy"
+                title="Thêm dòng giống dòng cuối, đổi công ty hoặc xe cho nhanh"
+                onClick={() => {
+                  const last = v.items[v.items.length - 1];
+                  set("items", [...v.items, { ...last, key: emptyItem().key, qty: "" }]);
+                }}
+              >
+                Chép dòng cuối
+              </Button>
+            )}
           </div>
         </div>
       </Card>

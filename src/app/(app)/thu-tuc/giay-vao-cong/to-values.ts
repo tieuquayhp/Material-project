@@ -36,6 +36,8 @@ export function toValues(g: GatePassDetail, opts: { copy?: boolean; today?: stri
       itemType: x.item_type,
       unit: x.unit,
       qty: x.qty == null ? "" : String(x.qty),
+      receiverId: x.receiver_company_id ?? g.company_id,
+      plateNo: x.plate_no,
       remark: x.remark,
     })),
     vehicles: g.gate_pass_vehicles.map((x) => ({
@@ -80,7 +82,7 @@ export function newValues(
     visitorRequesterCompany: last?.visitor_requester_company ?? "BDCC",
     visitorRequesterPhone: last?.visitor_requester_phone ?? "",
     note: "",
-    items: [emptyItem()],
+    items: [emptyItem(me.companyId ?? "")],
     vehicles: [emptyVehicle()],
   };
 }

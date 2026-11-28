@@ -12,6 +12,8 @@ const itemSchema = z.object({
   itemType: s,
   unit: s,
   qty: s.refine((v) => v === "" || Number(v.replace(",", ".")) >= 0, "Số lượng không hợp lệ"),
+  receiverId: s,
+  plateNo: s,
   remark: s,
 });
 const vehicleSchema = z.object({
@@ -95,6 +97,7 @@ export async function saveGatePass(id: string | null, input: GatePassInput): Pro
       items: v.items.map((x) => ({
         name: x.name, register_no: x.registerNo, item_type: x.itemType, unit: x.unit,
         qty: x.qty.replace(",", "."), remark: x.remark,
+        receiver_company_id: x.receiverId, plate_no: x.plateNo,
       })),
       vehicles: v.vehicles.map((x) => ({
         plate_no: x.plateNo, vehicle_type: x.vehicleType, is_crane: x.isCrane, driver_name: x.driverName,
