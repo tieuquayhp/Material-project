@@ -2,7 +2,6 @@ import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { vi } from "@/lib/i18n/vi";
 import { formatNumber } from "@/lib/format";
-import { Icon } from "@/components/icons";
 import { Card, EmptyState, PageHeader, statusDot } from "@/components/ui";
 
 const STATUSES = ["draft", "in_review", "approved", "ordered", "delivered", "cancelled"] as const;
@@ -14,9 +13,6 @@ export default async function OverviewPage() {
     // chỉ lấy 2 cột nên tải hết phiếu trong phạm vi (< 5.000) là đủ nhanh
     sb.from("requests").select("company_id, status").limit(10000),
   ]);
-  const { count: withPdn } = await sb
-    .from("request_pdn_files")
-    .select("request_id", { count: "exact", head: true });
   const count = new Map<string, number>();
   for (const r of rows ?? []) {
     for (const k of [`${r.company_id}|${r.status}`, `*|${r.status}`, `${r.company_id}|*`, "*|*"])
@@ -47,21 +43,6 @@ export default async function OverviewPage() {
           </Link>
         ))}
       </div>
-      {total > 0 && (
-        <Link
-          href="/phieu?pdn=chua"
-          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm transition-colors hover:border-[var(--accent)]"
-        >
-          <span className="flex items-center gap-2">
-            <Icon name="clip" className="text-[var(--muted)]" />
-            Phiếu chưa có file phiếu đề nghị
-          </span>
-          <span className="num font-bold">
-            {formatNumber(Math.max(0, total - (withPdn ?? 0)))}{" "}
-            <span className="font-normal text-[var(--muted)]">/ {formatNumber(total)}</span>
-          </span>
-        </Link>
-      )}
       {visible.length > 0 && (
         <Card flush>
           <div className="border-b border-[var(--line)] px-4 py-3">
