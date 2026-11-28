@@ -34,13 +34,18 @@ const PAGE = 50;
 export default async function RequestsPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const [me, catalog, sb] = await Promise.all([getMe(), getCatalog(), supabaseServer()]);
+  // số file phiếu đề nghị của từng phiếu: dùng cho biểu tượng kẹp giấy và lọc có/chưa có file
+  const { data: pdnRows } = await sb.from("request_pdn_files").select("request_id, n");
+  const pdnCount = new Map((pdnRows ?? []).map((x) => [x.request_id as string, x.n as number]));
   const q = (sp.q ?? "").trim();
   const page = Math.max(1, Number(sp.page ?? 1));
 
+  // lọc có/chưa có file PĐN bằng nhúng bảng attachments (inner = có, left + is null = chưa)
+  const pdnEmbed = sp.pdn === "co" ? ", pdn:attachments!inner(id)" : sp.pdn === "chua" ? ", pdn:attachments(id)" : "";
   let query = sb
     .from("requests")
     .select(
-      "id, request_no, request_date, status, form_type, companies(name), work_items(name), request_lines(name)",
+      `id, request_no, request_date, status, form_type, companies(name), work_items(name), request_lines(name)${pdnEmbed}`,
       { count: "exact" },
     )
     .order("request_date", { ascending: false })
@@ -55,6 +60,8 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
     const end = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
     query = query.gte("request_date", `${sp.thang}-01`).lt("request_date", end);
   }
+  if (pdnEmbed) query = query.eq("pdn.slot", "pdn").is("pdn.removed_at", null);
+  if (sp.pdn === "chua") query = query.is("pdn", null);
   if (q) {
     // tìm theo số phiếu, ghi chú hoặc tên vật tư trong dòng
     const { data: hits } = await sb
@@ -85,7 +92,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
   };
 
   const activeFilters =
-    ["cty", "status", "loai", "hm", "thang"].filter((k) => sp[k]).length + (q ? 1 : 0);
+    ["cty", "status", "loai", "hm", "thang", "pdn"].filter((k) => sp[k]).length + (q ? 1 : 0);
 
   return (
     <section className="flex flex-col gap-4">
@@ -99,7 +106,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
 
       <form
         role="search"
-        className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-6"
+        className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-4 lg:grid-cols-7"
       >
         <div className="relative col-span-2">
           <Icon
@@ -155,7 +162,17 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
           className={inputCls}
           aria-label="Tháng"
         />
-        <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-6">
+        <select
+          name="pdn"
+          defaultValue={sp.pdn ?? ""}
+          className={inputCls}
+          aria-label="File phiếu đề nghị"
+        >
+          <option value="">File PĐN: tất cả</option>
+          <option value="co">Đã có file PĐN</option>
+          <option value="chua">Chưa có file PĐN</option>
+        </select>
+        <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-4 lg:col-span-7">
           <Button type="submit" variant="primary" icon="filter">
             Lọc
           </Button>
@@ -204,6 +221,16 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
+                  {pdnCount.get(r.id) ? (
+                    <span
+                      className="num inline-flex items-center gap-0.5 text-xs text-[var(--muted)]"
+                      title={`${pdnCount.get(r.id)} file phiếu đề nghị`}
+                    >
+                      <Icon name="clip" className="size-3.5" />
+                      {pdnCount.get(r.id)}
+                      <span className="sr-only"> file phiếu đề nghị</span>
+                    </span>
+                  ) : null}
                   <StatusBadge status={r.status} label={vi.status[r.status]} />
                   <Icon name="right" className="hidden size-4 text-[var(--muted)] sm:block" />
                 </div>
