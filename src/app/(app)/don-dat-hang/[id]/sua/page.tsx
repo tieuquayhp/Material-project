@@ -36,6 +36,7 @@ export default async function EditPoPage({ params }: { params: Promise<{ id: str
           suppliers={d.suppliers}
           materials={d.materials}
           offers={d.offers}
+          prices={d.prices}
           initial={{
             poNo: o.po_no,
             orderDate: o.order_date,
@@ -52,6 +53,7 @@ export default async function EditPoPage({ params }: { params: Promise<{ id: str
                 name: l.name,
                 unit: l.unit,
                 qty: String(l.qty_ordered),
+                price: l.unit_price != null ? String(l.unit_price) : "",
                 note: l.note,
               })),
           }}

@@ -18,6 +18,11 @@ export async function printDefaults(o: {
   print_info: Record<string, string>;
 }): Promise<PrintDefaults> {
   const sb = await supabaseServer();
+  const { data: sup } = await sb
+    .from("suppliers")
+    .select("contract_no")
+    .eq("id", o.supplier_id)
+    .maybeSingle();
   const { data: same } = await sb
     .from("purchase_orders")
     .select("id, order_date, po_no, print_info")
@@ -27,8 +32,10 @@ export async function printDefaults(o: {
     .order("po_no");
   const list = same ?? [];
   const idx = list.findIndex((x) => x.id === o.id);
+  // số HĐNT: lấy của đơn in trước cùng NCC, chưa có thì lấy trong danh mục NCC
   const hdPrev =
-    [...list].reverse().find((x) => (x.print_info as Record<string, string>)?.hd)?.print_info?.hd ??
+    [...list].reverse().find((x) => (x.print_info as Record<string, string>)?.hd)?.print_info?.hd ||
+    sup?.contract_no ||
     "";
   const [y, m, d] = o.order_date.split("-").map(Number);
   const next = new Date(Date.UTC(y, m - 1, d + 1));

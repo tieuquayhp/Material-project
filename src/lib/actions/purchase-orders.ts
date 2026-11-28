@@ -12,6 +12,7 @@ const lineSchema = z.object({
   name: z.string().trim().min(1, "Dòng vật tư cần có tên"),
   unit: z.string().trim().default(""),
   qtyOrdered: z.number().positive("Số lượng đặt phải lớn hơn 0"),
+  unitPrice: z.number().nonnegative("Đơn giá không được âm").nullish(),
   note: z.string().trim().default(""),
 });
 const poSchema = z.object({
@@ -59,6 +60,7 @@ export async function savePurchaseOrder(
         name: l.name,
         unit: l.unit,
         qty_ordered: l.qtyOrdered,
+        unit_price: l.unitPrice ?? "",
         note: l.note,
       })),
     },
@@ -90,6 +92,25 @@ export async function cancelPurchaseOrder(id: string): Promise<ActionResult<null
   const { error } = await sb.rpc("cancel_purchase_order", { p_id: id });
   if (error) return fromDbError(error);
   const { data } = await sb.from("purchase_orders").select("request_id").eq("id", id).single();
+  refresh(id, data?.request_id);
+  return ok(null);
+}
+
+export async function reopenPurchaseOrder(id: string): Promise<ActionResult<null>> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("reopen_purchase_order", { p_id: id });
+  if (error) return fromDbError(error);
+  const { data } = await sb.from("purchase_orders").select("request_id").eq("id", id).single();
+  refresh(id, data?.request_id);
+  return ok(null);
+}
+
+/** Xoá hẳn đơn chưa nhận hàng (đơn đã nhận thì chỉ huỷ được) */
+export async function deletePurchaseOrder(id: string): Promise<ActionResult<null>> {
+  const sb = await supabaseServer();
+  const { data } = await sb.from("purchase_orders").select("request_id").eq("id", id).single();
+  const { error } = await sb.rpc("delete_purchase_order", { p_id: id });
+  if (error) return fromDbError(error);
   refresh(id, data?.request_id);
   return ok(null);
 }

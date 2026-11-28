@@ -30,6 +30,8 @@ export default async function PoDetailPage({ params }: { params: Promise<{ id: s
     0,
   );
   const pct = tot ? Math.round((got / tot) * 100) : 0;
+  const hasPrice = lines.some((l) => l.unit_price != null);
+  const amount = lines.reduce((a, l) => a + Number(l.qty_ordered) * Number(l.unit_price ?? 0), 0);
 
   const info: [string, React.ReactNode][] = [
     ["Nhà cung cấp", o.suppliers?.name],
@@ -64,6 +66,7 @@ export default async function PoDetailPage({ params }: { params: Promise<{ id: s
         poNo={o.po_no}
         canWrite={!!canWrite}
         cancelled={o.status === "cancelled"}
+        hasReceipts={lines.some((l) => Number(l.qty_received) > 0)}
         print={await printDefaults(o)}
         lines={lines.map((l) => ({
           id: l.id,
@@ -113,6 +116,16 @@ export default async function PoDetailPage({ params }: { params: Promise<{ id: s
                   <th scope="col" className="px-2 py-2 text-right font-semibold">
                     SL đặt
                   </th>
+                  {hasPrice && (
+                    <>
+                      <th scope="col" className="px-2 py-2 text-right font-semibold">
+                        Đơn giá
+                      </th>
+                      <th scope="col" className="px-2 py-2 text-right font-semibold">
+                        Thành tiền
+                      </th>
+                    </>
+                  )}
                   <th scope="col" className="px-4 py-2 text-right font-semibold">
                     Đã nhận
                   </th>
@@ -130,6 +143,18 @@ export default async function PoDetailPage({ params }: { params: Promise<{ id: s
                     <td className="px-2 py-2.5 text-right font-semibold">
                       {formatNumber(l.qty_ordered)}
                     </td>
+                    {hasPrice && (
+                      <>
+                        <td className="px-2 py-2.5 text-right text-[var(--muted)]">
+                          {l.unit_price != null ? formatNumber(l.unit_price) : ""}
+                        </td>
+                        <td className="px-2 py-2.5 text-right">
+                          {l.unit_price != null
+                            ? formatNumber(Number(l.qty_ordered) * Number(l.unit_price))
+                            : ""}
+                        </td>
+                      </>
+                    )}
                     <td
                       className={cx(
                         "px-4 py-2.5 text-right",
@@ -143,6 +168,17 @@ export default async function PoDetailPage({ params }: { params: Promise<{ id: s
                   </tr>
                 ))}
               </tbody>
+              {hasPrice && (
+                <tfoot className="border-t border-[var(--line)] text-sm">
+                  <tr>
+                    <td colSpan={5} className="px-4 py-2.5 text-right text-[var(--muted)]">
+                      Cộng tiền hàng (chưa VAT)
+                    </td>
+                    <td className="px-2 py-2.5 text-right font-bold">{formatNumber(amount)}</td>
+                    <td />
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
         </Card>

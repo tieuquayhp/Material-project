@@ -78,5 +78,17 @@ do $$ begin
   assert (select status from public.requests where id = (select req from t_po)) = 'approved', 'huỷ hết đơn thì về Đã duyệt';
   assert (select qty_ordered from public.request_line_progress where request_line_id = (select l1 from t_po)) = 0, 'đơn huỷ không tính';
 end $$;
+-- mở lại đơn đã huỷ: đơn đã nhận đủ quay về Đã nhận đủ; đơn đã nhận hàng không xoá được, chỉ huỷ
+select public.reopen_purchase_order(po2) from t_po;
+do $$ begin
+  assert (select status from public.purchase_orders where id = (select po2 from t_po)) = 'received', 'mở lại giữ trạng thái nhận';
+  begin perform public.delete_purchase_order((select po2 from t_po)); raise exception 'phải bị chặn';
+  exception when raise_exception then
+    if sqlerrm <> 'PO_HAS_RECEIPTS' then raise; end if;
+  end;
+end $$;
+-- đơn đã huỷ thì xoá được
+select public.delete_purchase_order(po1) from t_po;
+do $$ begin assert not exists (select 1 from public.purchase_orders where id = (select po1 from t_po)), 'đã xoá đơn huỷ'; end $$;
 reset role;
 select 'purchase_orders OK';

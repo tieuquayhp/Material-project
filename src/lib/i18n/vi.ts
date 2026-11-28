@@ -38,6 +38,9 @@ export const vi = {
     PO_REQUEST_NOT_APPROVED: "Chỉ đặt hàng được cho phiếu đã duyệt",
     PO_DUPLICATE_NO: "Số đơn đặt hàng đã tồn tại",
     PO_CANCELLED: "Đơn đã huỷ nên không sửa được",
+    PO_HAS_RECEIPTS: "Đơn đã nhận hàng nên không xoá được, hãy huỷ đơn",
+    IN_USE:
+      "Đang được dùng trong phiếu hoặc đơn đặt hàng nên không xoá được, hãy bỏ chọn Đang dùng",
     UNKNOWN: "Có lỗi xảy ra, vui lòng thử lại",
   },
   warnings: {

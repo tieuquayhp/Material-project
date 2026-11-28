@@ -1,7 +1,13 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { cancelPurchaseOrder, receivePurchaseOrder } from "@/lib/actions/purchase-orders";
+import {
+  cancelPurchaseOrder,
+  deletePurchaseOrder,
+  receivePurchaseOrder,
+  reopenPurchaseOrder,
+} from "@/lib/actions/purchase-orders";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { formatNumber } from "@/lib/format";
 import { Alert, Button, Card, Field, LinkButton, SectionTitle, inputCls } from "@/components/ui";
 
@@ -38,6 +44,8 @@ export function PoActions(p: {
   poNo: string;
   canWrite: boolean;
   cancelled: boolean;
+  /** đã nhận hàng thì không xoá được, chỉ huỷ */
+  hasReceipts: boolean;
   lines: Line[];
   print: PrintDefaults;
 }) {
@@ -70,6 +78,13 @@ export function PoActions(p: {
     start(async () => {
       const res = await cancelPurchaseOrder(p.id);
       if (res.ok) done(`Đã huỷ đơn ${p.poNo}`);
+      else setMsg({ tone: "error", text: res.message });
+    });
+  }
+  function reopen() {
+    start(async () => {
+      const res = await reopenPurchaseOrder(p.id);
+      if (res.ok) done(`Đã mở lại đơn ${p.poNo}`);
       else setMsg({ tone: "error", text: res.message });
     });
   }
@@ -127,6 +142,24 @@ export function PoActions(p: {
               Huỷ đơn
             </Button>
           </>
+        )}
+        {p.canWrite && p.cancelled && (
+          <Button icon="undo" disabled={pending} onClick={reopen}>
+            Mở lại đơn
+          </Button>
+        )}
+        {p.canWrite && (
+          <LinkButton href={`/don-dat-hang/moi?copy=${p.id}`} icon="plus">
+            Sao chép
+          </LinkButton>
+        )}
+        {p.canWrite && (p.cancelled || !p.hasReceipts) && (
+          <ConfirmDelete
+            action={deletePurchaseOrder.bind(null, p.id)}
+            label="Xoá đơn"
+            confirm={`Xoá hẳn đơn ${p.poNo}? Thao tác này không hoàn tác được. Nếu chỉ muốn ngừng đơn mà vẫn lưu vết, hãy chọn Huỷ đơn.`}
+            redirectTo="/don-dat-hang"
+          />
         )}
       </div>
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}

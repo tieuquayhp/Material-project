@@ -21,6 +21,8 @@ export function PoForm(p: {
   materials: { id: string; name: string; unit: string }[];
   /** supplierId → danh sách materialId NCC đó cung cấp */
   offers: Record<string, string[]>;
+  /** "supplierId:materialId" → đơn giá trong bảng giá NCC */
+  prices: Record<string, number>;
 }) {
   const router = useRouter();
   const [v, setV] = useState<PoFormValues>(p.initial);
@@ -68,10 +70,35 @@ export function PoForm(p: {
   const set = (k: keyof PoFormValues, val: string) => setV((s) => ({ ...s, [k]: val }));
   const setLine = (key: string, patch: Partial<PoFormLine>) =>
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const priceOf = (materialId: string | null) => {
+    const pr = materialId ? p.prices[`${v.supplierId}:${materialId}`] : undefined;
+    return pr != null ? String(pr) : "";
+  };
   const onName = (key: string, name: string) => {
     const m = byName.get(name.trim().toLowerCase());
-    setLine(key, m ? { name, materialId: m.id, unit: m.unit } : { name, materialId: null });
+    setLines((ls) =>
+      ls.map((l) =>
+        l.key !== key
+          ? l
+          : m
+            ? // điền sẵn đơn giá từ bảng giá NCC nếu dòng chưa có giá
+              { ...l, name, materialId: m.id, unit: m.unit, price: l.price || priceOf(m.id) }
+            : { ...l, name, materialId: null },
+      ),
+    );
   };
+  // đổi NCC: điền giá theo bảng giá NCC mới cho các dòng chưa nhập giá
+  const onSupplier = (supplierId: string) => {
+    setV((s) => ({ ...s, supplierId }));
+    setLines((ls) =>
+      ls.map((l) => {
+        if (l.price || !l.materialId) return l;
+        const pr = p.prices[`${supplierId}:${l.materialId}`];
+        return pr != null ? { ...l, price: String(pr) } : l;
+      }),
+    );
+  };
+  const total = lines.reduce((a, l) => a + (Number(l.qty) || 0) * (Number(l.price) || 0), 0);
   const unused = (p.request?.lines ?? []).filter(
     (rl) => !lines.some((l) => l.requestLineId === rl.id),
   );
@@ -85,6 +112,7 @@ export function PoForm(p: {
         name: rl.name,
         unit: rl.unit,
         qty: rl.cap != null ? String(Math.max(0, rl.cap - rl.orderedElsewhere) || "") : "",
+        price: priceOf(rl.materialId),
       },
     ]);
 
@@ -96,6 +124,8 @@ export function PoForm(p: {
     if (!filled.length) return setErr("Cần ít nhất một dòng vật tư");
     const bad = filled.find((l) => !l.name.trim() || !(Number(l.qty) > 0));
     if (bad) return setErr(`Dòng “${bad.name || "chưa có tên"}” cần tên và số lượng lớn hơn 0`);
+    const badPrice = filled.find((l) => l.price !== "" && !(Number(l.price) >= 0));
+    if (badPrice) return setErr(`Đơn giá dòng “${badPrice.name}” phải là số không âm`);
     if (over.length && !overOk)
       return setErr("Có dòng đặt vượt số duyệt, hãy đánh dấu xác nhận đặt vượt");
     start(async () => {
@@ -114,6 +144,7 @@ export function PoForm(p: {
           name: l.name.trim(),
           unit: l.unit.trim(),
           qtyOrdered: Number(l.qty),
+          unitPrice: l.price === "" ? null : Number(l.price),
           note: l.note,
         })),
       });
@@ -179,7 +210,7 @@ export function PoForm(p: {
             <select
               required
               value={v.supplierId}
-              onChange={(e) => set("supplierId", e.target.value)}
+              onChange={(e) => onSupplier(e.target.value)}
               className={inputCls}
             >
               <option value="">Chọn nhà cung cấp</option>
@@ -225,7 +256,7 @@ export function PoForm(p: {
                 key={l.key}
                 className="grid grid-cols-6 gap-2 px-4 py-3 sm:grid-cols-12 sm:items-end"
               >
-                <Field label={`${i + 1}. Tên vật tư`} className="col-span-6 sm:col-span-5">
+                <Field label={`${i + 1}. Tên vật tư`} className="col-span-6 sm:col-span-4">
                   <input
                     list="po-materials"
                     value={l.name}
@@ -248,7 +279,18 @@ export function PoForm(p: {
                     className={`${inputCls} num text-right`}
                   />
                 </Field>
-                <Field label="Ghi chú" className="col-span-2 sm:col-span-3">
+                <Field label="Đơn giá" className="col-span-2 sm:col-span-2">
+                  <input
+                    inputMode="decimal"
+                    value={l.price}
+                    placeholder="chưa VAT"
+                    onChange={(e) =>
+                      setLine(l.key, { price: e.target.value.replace(/\s/g, "").replace(",", ".") })
+                    }
+                    className={`${inputCls} num text-right`}
+                  />
+                </Field>
+                <Field label="Ghi chú" className="col-span-6 sm:col-span-2">
                   <input
                     value={l.note}
                     placeholder="vd: 25L/can"
@@ -285,6 +327,11 @@ export function PoForm(p: {
             );
           })}
         </ol>
+        {total > 0 && (
+          <p className="num border-t border-[var(--line)] px-4 py-2 text-right text-sm">
+            Thành tiền (chưa VAT): <b>{formatNumber(total)} đ</b>
+          </p>
+        )}
         <div className="flex flex-wrap gap-2 border-t border-[var(--line)] px-4 py-3">
           <Button type="button" icon="plus" onClick={() => setLines((ls) => [...ls, emptyLine()])}>
             Thêm dòng

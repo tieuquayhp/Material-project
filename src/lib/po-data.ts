@@ -41,11 +41,16 @@ export async function loadPoFormData(requestId: string | null, excludePoId: stri
     await Promise.all([
       sb.from("suppliers").select("id, code, name").eq("is_active", true).order("name"),
       sb.from("materials").select("id, name, unit").eq("is_active", true).order("name").limit(5000),
-      sb.from("supplier_materials").select("supplier_id, material_id").limit(10000),
+      sb.from("supplier_materials").select("supplier_id, material_id, unit_price").limit(10000),
       sb.from("companies").select("id, name").order("code"),
     ]);
   const offerMap: Record<string, string[]> = {};
-  for (const o of offers ?? []) (offerMap[o.supplier_id] ??= []).push(o.material_id);
+  // đơn giá theo "ncc:vật tư" để điền sẵn khi chọn vật tư
+  const prices: Record<string, number> = {};
+  for (const o of offers ?? []) {
+    (offerMap[o.supplier_id] ??= []).push(o.material_id);
+    if (o.unit_price != null) prices[`${o.supplier_id}:${o.material_id}`] = Number(o.unit_price);
+  }
 
   let request: {
     id: string;
@@ -108,6 +113,7 @@ export async function loadPoFormData(requestId: string | null, excludePoId: stri
     suppliers: suppliers ?? [],
     materials: materials ?? [],
     offers: offerMap,
+    prices,
     companies: companies ?? [],
     request,
   };

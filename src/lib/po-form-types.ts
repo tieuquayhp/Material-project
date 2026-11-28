@@ -17,6 +17,8 @@ export type PoFormLine = {
   name: string;
   unit: string;
   qty: string;
+  /** đơn giá chưa VAT, để trống nếu chưa có */
+  price: string;
   note: string;
 };
 export type PoFormValues = {
@@ -38,5 +40,6 @@ export const emptyLine = (): PoFormLine => ({
   name: "",
   unit: "",
   qty: "",
+  price: "",
   note: "",
 });
