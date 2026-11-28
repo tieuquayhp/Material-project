@@ -94,14 +94,14 @@ function Count({ n }: { n: number }) {
   );
 }
 
-/** Thanh tab phụ (quản trị, phiếu đề nghị) */
+/** Thanh tab phụ (quản trị, quản lý vật tư) */
 export function SubTabs({ items, label = "Mục quản trị" }: { items: NavItem[]; label?: string }) {
   const path = usePathname();
   return (
     <nav aria-label={label} className="-mx-4 overflow-x-auto px-4">
       <div className="flex w-max gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
         {items.map((t) => {
-          const on = isActive(path, t.href);
+          const on = isOn(path, t);
           return (
             <Link
               key={t.href}

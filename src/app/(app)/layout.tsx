@@ -14,17 +14,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const { data } = await (await supabaseServer()).rpc("my_pending_requests");
     pending = Array.isArray(data) ? data.length : 0;
   }
-  // các mục chính; Tổng quan là trang mở đầu, vào bằng logo
+  // mục chính; Tổng quan là trang mở đầu, vào bằng logo
   const nav: NavItem[] = [
     {
       href: "/phieu",
-      label: "Phiếu đề nghị",
-      short: "Phiếu",
-      icon: "file",
+      label: "Quản lý vật tư",
+      short: "Vật tư",
+      icon: "box",
       badge: pending,
-      match: ["/cho-duyet"],
+      match: ["/cho-duyet", "/don-dat-hang", "/vat-tu", "/nha-cung-cap"],
     },
-    { href: "/vat-tu", label: "Vật tư", icon: "box" },
     { href: "/thu-tuc", label: "Thủ tục", icon: "clipboard" },
     ...(me?.roles.includes("admin")
       ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem]

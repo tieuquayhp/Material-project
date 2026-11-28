@@ -8,6 +8,8 @@ import { Alert, Card, PageHeader, SectionTitle, StatusBadge } from "@/components
 import { RequestActions } from "@/components/request-actions";
 import { AttachmentsPanel } from "@/components/attachments-panel";
 import { ATTACHMENT_COLS, type Attachment } from "@/lib/attachments";
+import { PO_SELECT, type PoRow } from "@/lib/po-data";
+import { RequestOrders } from "@/components/request-orders";
 
 type Line = {
   id: string;
@@ -52,7 +54,7 @@ const actionLabel: Record<string, string> = {
 export default async function RequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const sb = await supabaseServer();
-  const [me, { data: r }, { data: actions }, { data: isApprover }, { data: files }] =
+  const [me, { data: r }, { data: actions }, { data: isApprover }, { data: files }, { data: pos }] =
     await Promise.all([
       getMe(),
       sb
@@ -73,6 +75,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
         .eq("request_id", id)
         .is("removed_at", null)
         .order("created_at"),
+      sb.from("purchase_orders").select(PO_SELECT).eq("request_id", id).order("order_date"),
     ]);
   if (!r) notFound();
   const lines = (r.request_lines ?? []) as Line[];
@@ -290,6 +293,19 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
               ))}
             </ol>
           </Card>
+
+          <RequestOrders
+            requestId={r.id}
+            orders={(pos ?? []) as unknown as PoRow[]}
+            canOrder={!!canWrite && ["approved", "ordered", "delivered"].includes(r.status)}
+            lines={lines.map((l) => ({
+              id: l.id,
+              line_no: l.line_no,
+              name: l.name,
+              unit: unitOf(l),
+              cap: l.qty_approved ?? l.qty_requested,
+            }))}
+          />
 
           <AttachmentsPanel
             requestId={r.id}
