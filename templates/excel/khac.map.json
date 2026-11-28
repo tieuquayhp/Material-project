@@ -1,0 +1,43 @@
+{
+  "formType": "other",
+  "file": "de-xuat-vat-tu-khac.clean.xlsx",
+  "sheet": "30052026",
+  "header": {
+    "A1": "CÔNG TY {companyNameUpper}",
+    "B2": "Số: {requestNo}",
+    "G3": "{place}, ngày {dd} tháng {mm} năm {yyyy}",
+    "A6": "{roundLabel}",
+    "E8": "- Ban điều hành dự án {projectName}",
+    "B9": "Người đề nghị: {requesterName}",
+    "B10": "Chức vụ: {requesterPosition}",
+    "B11": "Dự án: {projectName}",
+    "B12": "Hạng mục: {workItemName}",
+    "A13": "          Căn cứ tình hình thực tế trên công trường, Công ty {companyName} kính đề nghị Tổng công ty Xây dựng Bạch Đằng - CTCP cấp công cụ dụng cụ/thiết bị/vật tư theo chi tiết như sau:",
+    "A29": "- Địa điểm giao hàng: {deliveryPlace}",
+    "A30": "- Người nhận hàng: {receiverName}",
+    "A31": "- Số vật tư nói trên sẽ được phân bổ cho Công ty {debitCompany}"
+  },
+  "lines": {
+    "firstRow": 16,
+    "capacity": 13,
+    "templateRow": 27,
+    "columns": {
+      "lineNo": "A",
+      "name": "B",
+      "unit": "C",
+      "qtyRequested": "D",
+      "qtyApproved": "E",
+      "specText": "F",
+      "purpose": "G",
+      "neededDate": "I"
+    },
+    "formulas": {},
+    "blockColumns": [],
+    "regroupColumns": []
+  },
+  "signatures": {
+    "bdh_vat_tu": "A40",
+    "chi_huy_truong": "F40",
+    "requester": "H40"
+  }
+}
