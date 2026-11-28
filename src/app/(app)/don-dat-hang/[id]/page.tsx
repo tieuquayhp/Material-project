@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { can, getMe } from "@/lib/data";
+import { can, canWriteFor, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 import { supabaseServer } from "@/lib/supabase/server";
 import { formatDate, formatNumber } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
@@ -23,7 +24,7 @@ export default async function PoDetailPage({ params }: { params: Promise<{ id: s
   const o = data as unknown as PoRow;
   const lines = [...o.purchase_order_lines].sort((a, b) => a.line_no - b.line_no);
   const canWrite =
-    can(me, "requester") && (me?.roles.includes("admin") || me?.companyId === o.company_id);
+    canWriteFor(me, "po", o.company_id);
   const tot = lines.reduce((a, l) => a + Number(l.qty_ordered), 0);
   const got = lines.reduce(
     (a, l) => a + Math.min(Number(l.qty_received), Number(l.qty_ordered)),
@@ -52,6 +53,7 @@ export default async function PoDetailPage({ params }: { params: Promise<{ id: s
     ["Ghi chú", o.note],
   ];
 
+  if (!can(me, "po.view")) return <NoAccess what="đơn đặt hàng" />;
   return (
     <section className="flex flex-col gap-4">
       <PageHeader

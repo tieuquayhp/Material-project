@@ -16,7 +16,8 @@ create table if not exists auth.users (
   raw_app_meta_data jsonb default '{}',
   raw_user_meta_data jsonb default '{}',
   created_at timestamptz, updated_at timestamptz,
-  confirmation_token text, email_change text, email_change_token_new text, recovery_token text
+  confirmation_token text, email_change text, email_change_token_new text, recovery_token text,
+  banned_until timestamptz
 );
 create table if not exists auth.identities (
   id uuid primary key default gen_random_uuid(),

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { can, getMe } from "@/lib/data";
+import { canWriteFor, getMe } from "@/lib/data";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PO_SELECT, loadPoFormData, type PoRow } from "@/lib/po-data";
 import { Alert, PageHeader } from "@/components/ui";
@@ -16,7 +16,7 @@ export default async function EditPoPage({ params }: { params: Promise<{ id: str
   const o = data as unknown as PoRow;
   const [me, d] = await Promise.all([getMe(), loadPoFormData(o.request_id, o.id)]);
   const canWrite =
-    can(me, "requester") && (me?.roles.includes("admin") || me?.companyId === o.company_id);
+    canWriteFor(me, "po", o.company_id);
 
   return (
     <section className="flex flex-col gap-4">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { can, getCatalog, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 import { formatDate, formatNumber } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
@@ -95,11 +96,12 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
   const activeFilters =
     ["cty", "status", "loai", "hm", "thang", "pdn"].filter((k) => sp[k]).length + (q ? 1 : 0);
 
+  if (!can(me, "requests.view")) return <NoAccess what="phiếu đề nghị" />;
   return (
     <section className="flex flex-col gap-4">
       <RequestTabs />
       <PageHeader title="Phiếu đề nghị">
-        {can(me, "requester") && (
+        {can(me, "requests.write") && (
           <LinkButton href="/phieu/moi" primary icon="plus">
             Lập phiếu
           </LinkButton>

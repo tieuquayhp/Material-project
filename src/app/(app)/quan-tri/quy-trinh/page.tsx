@@ -19,7 +19,7 @@ type Wf = {
 
 export default async function WorkflowsPage() {
   const sb = await supabaseServer();
-  const [{ data: wfs }, { data: units }, { data: users }, { data: companies }] = await Promise.all([
+  const [{ data: wfs }, { data: units }, { data: users }, { data: companies }, { data: roles }] = await Promise.all([
     sb
       .from("approval_workflows")
       .select("id, company_id, form_type, name, version, approval_steps(*)")
@@ -27,12 +27,19 @@ export default async function WorkflowsPage() {
     sb.from("units").select("id, name").order("name"),
     sb.from("profiles").select("id, full_name, roles").eq("is_active", true).order("full_name"),
     sb.from("companies").select("id, name").order("code"),
+    sb.from("app_roles").select("code, permissions"),
   ]);
+  // vai trò có quyền duyệt phiếu (Phân quyền); chưa chạy SQL đợt 12 thì dùng vai trò Duyệt cũ
+  const approverRoles = new Set(
+    roles
+      ? roles.filter((r) => r.permissions.includes("requests.approve")).map((r) => r.code)
+      : ["approver"],
+  );
   const list = ((wfs ?? []) as Wf[]).sort(
     (a, b) => Number(!!a.company_id || !!a.form_type) - Number(!!b.company_id || !!b.form_type),
   );
   const approverOpts = (users ?? [])
-    .filter((u) => u.roles.includes("approver"))
+    .filter((u) => (u.roles as string[]).some((r) => approverRoles.has(r)))
     .map((u) => ({ id: u.id, name: u.full_name || "(chưa có tên)" }));
   const view = (w: Wf): WorkflowView => ({
     id: w.id,
@@ -58,7 +65,7 @@ export default async function WorkflowsPage() {
   const common = { units: units ?? [], users: approverOpts, companies: companies ?? [] };
 
   return (
-    <AdminShell title="Quy trình duyệt">
+    <AdminShell title="Quy trình duyệt" perm="admin.workflows">
       <p className="text-sm text-[var(--muted)]">
         Khi gửi duyệt, phiếu dùng quy trình khớp cụ thể nhất: công ty + loại phiếu, rồi công ty, rồi
         loại phiếu, cuối cùng là quy trình chung. Mỗi lần lưu tạo phiên bản mới, phiếu đang duyệt

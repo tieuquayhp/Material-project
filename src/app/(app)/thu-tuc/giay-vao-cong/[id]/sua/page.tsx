@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getCatalog, getMe } from "@/lib/data";
+import { allCompanies, getCatalog, getMe } from "@/lib/data";
 import { companyOptions, getSuppliers, loadGatePass } from "@/lib/gate-pass-data";
 import { vi } from "@/lib/i18n/vi";
 import { GatePassForm } from "@/components/gate-pass-form";
@@ -39,7 +39,7 @@ export default async function EditGatePassPage({ params }: { params: Promise<{ i
         companies={companies}
         suppliers={suppliers}
         materials={catalog.materials}
-        canPickCompany={me.roles.includes("admin")}
+        canPickCompany={allCompanies(me)}
       />
     </section>
   );

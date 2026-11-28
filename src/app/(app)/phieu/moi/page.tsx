@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { can, getCatalog, getMe } from "@/lib/data";
+import { allCompanies, can, getCatalog, getMe } from "@/lib/data";
 import { RequestForm } from "@/components/request-form/request-form";
 import { emptyLine } from "@/components/request-form/defaults";
 import { Alert, PageHeader } from "@/components/ui";
@@ -7,9 +7,9 @@ import { Alert, PageHeader } from "@/components/ui";
 export default async function NewRequestPage() {
   const [me, catalog] = await Promise.all([getMe(), getCatalog()]);
   if (!me) redirect("/dang-nhap");
-  if (!can(me, "requester"))
+  if (!can(me, "requests.write"))
     return <Alert>Tài khoản của bạn chưa có quyền lập phiếu. Hãy liên hệ quản trị.</Alert>;
-  const lock = !me.roles.includes("admin");
+  const lock = !allCompanies(me);
   if (lock && !me.companyId)
     return <Alert>Tài khoản chưa được gán vào công ty đề nghị. Hãy liên hệ quản trị.</Alert>;
   const company = catalog.companies.find((c) => c.id === me.companyId);

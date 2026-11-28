@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
-import { getMe } from "@/lib/data";
+import { can, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 import { formatNumber } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import { RequestTabs } from "@/components/request-tabs";
@@ -78,11 +79,12 @@ export default async function MaterialsCatalogPage({ searchParams }: { searchPar
   };
   const filtered = !!(q || ncc);
 
+  if (!can(me, "materials.view")) return <NoAccess what="danh mục vật tư" />;
   return (
     <section className="flex flex-col gap-4">
       <RequestTabs />
       <PageHeader title="Danh mục vật tư">
-        {me?.roles.includes("admin") && (
+        {can(me, "materials.write") && (
           <LinkButton href="/vat-tu/moi" icon="plus" primary>
             Thêm vật tư
           </LinkButton>
