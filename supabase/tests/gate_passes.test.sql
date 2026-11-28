@@ -8,14 +8,18 @@ begin
   select id into vd from public.companies where code = 'VD';
   g := public.save_gate_pass(jsonb_build_object(
     'company_id', tv, 'bring_in_from', '2026-10-24', 'bring_in_to', '2026-10-25',
-    'items', jsonb_build_array(jsonb_build_object('name', 'Gạch Block', 'unit', 'Viên', 'qty', '525', 'remark', 'Cấp BĐTV xe 67C-122.98')),
+    'items', jsonb_build_array(
+      jsonb_build_object('name', 'Gạch Block', 'unit', 'Viên', 'qty', '525', 'remark', 'Cấp BĐTV xe 67C-122.98', 'receiver_company_id', tv, 'plate_no', '67c-122.98'),
+      jsonb_build_object('name', 'Gạch Block', 'unit', 'Viên', 'qty', '825', 'remark', 'Cấp BĐVĐ xe 67C-111.40', 'receiver_company_id', vd, 'plate_no', '67C-111.40')),
     'vehicles', jsonb_build_array(
       jsonb_build_object('plate_no', '67c-122.98', 'is_crane', true, 'driver_name', 'Trương Ngọc Hoà', 'driver_id_number', '092078005756'),
       jsonb_build_object('plate_no', '67C-111.40'))));
   assert (select pass_no from public.gate_passes where id = g) = '0001.MAT.BDCC.LP1PP.20261024', 'số theo mẫu LP1PP';
   assert (select plate_no from public.gate_pass_vehicles where pass_id = g and line_no = 1) = '67C-122.98', 'biển số chữ hoa';
   assert (select count(*) from public.gate_pass_vehicles where pass_id = g and is_crane) = 1, '1 xe cẩu';
-  assert (select qty from public.gate_pass_items where pass_id = g) = 525, 'số lượng';
+  assert (select qty from public.gate_pass_items where pass_id = g and line_no = 1) = 525, 'số lượng';
+  assert (select receiver_company_id from public.gate_pass_items where pass_id = g and line_no = 2) = vd, 'dòng 2 cấp cho VD';
+  assert (select plate_no from public.gate_pass_items where pass_id = g and line_no = 1) = '67C-122.98', 'xe của dòng';
 
   -- sửa ngày: số giấy đổi theo ngày mang vào, giữ số thứ tự
   perform public.save_gate_pass(jsonb_build_object('id', g, 'bring_in_from', '2026-10-26', 'bring_in_to', '2026-10-26',
