@@ -11,6 +11,7 @@ import { AttachmentsPanel } from "@/components/attachments-panel";
 import { ATTACHMENT_COLS, type Attachment } from "@/lib/attachments";
 import { PO_SELECT, type PoRow } from "@/lib/po-data";
 import { RequestOrders } from "@/components/request-orders";
+import { cumulativeNote, withCumulative } from "@/lib/cumulative";
 
 type Line = {
   id: string;
@@ -26,6 +27,7 @@ type Line = {
   kg_approved: number | null;
   bar_length_m: number | null;
   unit_weight: number | null;
+  prev_qty: number | null;
   prev_pcs: number | null;
   prev_kg: number | null;
 };
@@ -79,9 +81,9 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
       sb.from("purchase_orders").select(PO_SELECT).eq("request_id", id).order("order_date"),
     ]);
   if (!r) notFound();
-  const lines = (r.request_lines ?? []) as Line[];
   const acts = (actions ?? []) as Action[];
   const steel = r.form_type === "steel";
+  const lines = await withCumulative(sb, r.id, r.status, steel, (r.request_lines ?? []) as Line[]);
 
   const [{ data: steps }, { data: people }] = await Promise.all([
     r.workflow_id
@@ -102,8 +104,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
   const current = stepList.find((s) => s.step_order === r.current_step_order) ?? null;
   const nameOf = new Map((people ?? []).map((p) => [p.id, p.full_name]));
   const isDraft = r.status === "draft";
-  const canWrite =
-    canWriteFor(me, "requests", r.company_id);
+  const canWrite = canWriteFor(me, "requests", r.company_id);
 
   const info: [string, string][] = [
     ["Công ty", (r.companies as { name: string } | null)?.name ?? ""],
@@ -224,10 +225,9 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                       <td className="px-2 py-2.5">
                         <p className="font-medium">{l.name}</p>
                         {subline(l) && <p className="text-xs text-[var(--muted)]">{subline(l)}</p>}
-                        {steel && (l.prev_pcs != null || l.prev_kg != null) && (
+                        {cumulativeNote(l, steel, unitOf(l)) && (
                           <p className="text-xs text-[var(--muted)]">
-                            Luỹ kế kỳ trước: {formatNumber(l.prev_pcs)} cây /{" "}
-                            {formatNumber(l.prev_kg)} kg
+                            {cumulativeNote(l, steel, unitOf(l))}
                           </p>
                         )}
                       </td>
@@ -285,9 +285,9 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                       </>
                     )}
                   </p>
-                  {steel && (l.prev_pcs != null || l.prev_kg != null) && (
+                  {cumulativeNote(l, steel, unitOf(l)) && (
                     <p className="text-xs text-[var(--muted)]">
-                      Luỹ kế kỳ trước: {formatNumber(l.prev_pcs)} cây / {formatNumber(l.prev_kg)} kg
+                      {cumulativeNote(l, steel, unitOf(l))}
                     </p>
                   )}
                   {subline(l) && <p className="text-xs text-[var(--muted)]">{subline(l)}</p>}
