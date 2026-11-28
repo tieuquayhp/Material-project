@@ -12,3 +12,8 @@ playwright-report/
 scripts/legacy/out/
 supabase/.temp/
 .DS_Store
+
+# Dữ liệu phiếu cũ (thông tin nội bộ, repo công khai): chỉ giữ bảng ghép hạng mục
+scripts/legacy/*.json
+!scripts/legacy/hang-muc-map.json
+scripts/legacy/out/

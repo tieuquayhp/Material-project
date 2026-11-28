@@ -39,7 +39,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
     const { data: hits } = await sb.from("request_lines").select("request_id").ilike("name", `%${q}%`).limit(500);
     const ids = Array.from(new Set((hits ?? []).map((h) => h.request_id)));
     const esc = q.replace(/[,()]/g, " ");
-    query = query.or([`request_no.ilike.%${esc}%`, `note.ilike.%${esc}%`, ids.length ? `id.in.(${ids.join(",")})` : ""].filter(Boolean).join(","));
+    query = query.or([`request_no.ilike.%${esc}%`, `legacy_no.ilike.%${esc}%`, `note.ilike.%${esc}%`, ids.length ? `id.in.(${ids.join(",")})` : ""].filter(Boolean).join(","));
   }
   const { data, error, count } = await query;
   const rows = (data ?? []) as unknown as Row[];

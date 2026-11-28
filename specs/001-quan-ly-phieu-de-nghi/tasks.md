@@ -108,11 +108,11 @@ patcher; test SQL cho RLS và hàm duyệt; E2E luồng chính).
 
 **Independent Test**: `pnpm import:legacy --dry-run` báo 296 (TV 140, VD 132, MT 24).
 
-- [ ] T038 [P] [US3] Trích `PSNAP`, `LARKF` từ artifact vào `scripts/legacy/psnap.json`, `scripts/legacy/larkf.json`
+- [x] T038 [P] [US3] Trích `PSNAP`, `LARKF` từ artifact vào `scripts/legacy/psnap.json`, `scripts/legacy/larkf.json`
 - [ ] T039 [P] [US3] Bảng ánh xạ hạng mục đề xuất `scripts/legacy/hang-muc-map.json` (chờ người dùng xác nhận)
-- [ ] T040 [US3] Unit test chuẩn hoá & suy trạng thái trong `tests/unit/legacy-transform.test.ts`
-- [ ] T041 [US3] `scripts/legacy/transform.ts`: map bản ghi cũ → `requests` (`requests.legacy_id`, `requests.legacy_no`) + 1 dòng `request_lines.free_text`, trạng thái `delivered`/`approved` (research R6)
-- [ ] T042 [US3] `scripts/import-legacy.ts`: upsert theo `legacy_id`, `--dry-run`/`--apply`, báo cáo đối soát Markdown + CSV vào `scripts/legacy/out/`
+- [x] T040 [US3] Unit test chuẩn hoá & suy trạng thái trong `tests/unit/legacy-transform.test.ts`
+- [x] T041 [US3] `scripts/legacy/transform.ts`: map bản ghi cũ → `requests` (`requests.legacy_id`, `requests.legacy_no`) + 1 dòng `request_lines.free_text`, trạng thái `delivered`/`approved` (research R6)
+- [x] T042 [US3] `scripts/import-legacy.ts`: upsert theo `legacy_id`, `--dry-run`/`--apply`, báo cáo đối soát Markdown + CSV vào `scripts/legacy/out/`
 
 ---
 
@@ -177,6 +177,10 @@ patcher; test SQL cho RLS và hàm duyệt; E2E luồng chính).
   hàm SQL `pick_workflow` nên T033 không cần file TS riêng.
 - Đợt 3: quản trị người dùng (tạo tài khoản qua hàm SQL `admin_create_user`, không cần khoá service_role trên
   Vercel), công ty, đơn vị, hạng mục, vật tư, quy trình duyệt (T036). T061 còn thiếu NCC (làm cùng US5).
+- Đợt 4: nhập phiếu cũ sinh file SQL (`pnpm import:legacy` → `scripts/legacy/out/import-legacy.sql`) chạy trong
+  SQL Editor, không cần khoá service_role. Gồm 296 phiếu Lark + 69 phiếu thêm trên web artifact (đọc collection
+  `pdn` của artifact). Dữ liệu cũ không commit vì repo công khai (`.gitignore`); bản gốc lưu ở project files.
+  T039 chờ người dùng xác nhận bảng ghép. File đính kèm cũ (LARKF, file tải lên web) để làm cùng US4.
 
 ## Dependencies & Execution Order
 
