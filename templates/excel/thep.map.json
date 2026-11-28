@@ -1,0 +1,55 @@
+{
+  "formType": "steel",
+  "file": "de-xuat-vat-tu-thep.xlsx",
+  "sheet": "Đợt 9-261119",
+  "header": {
+    "A1": "CÔNG TY {companyNameUpper}",
+    "A2": "Số: {requestNo}",
+    "K3": "{place}, ngày {dd} tháng {mm} năm {yyyy}",
+    "A6": "{roundLabel}",
+    "I9": "- Ban điều hành dự án {projectName}",
+    "A11": "Người đề nghị: {requesterName}",
+    "A12": "Chức vụ: {requesterPosition}",
+    "A13": "Dự án: {projectName}",
+    "A14": "Gói thầu: {workItemName}",
+    "A15": "          Căn cứ tình hình thực tế trên công trường, Công ty {companyName} kính đề nghị Tổng công ty Xây dựng Bạch Đằng - CTCP cấp công cụ dụng cụ/thiết bị/vật tư theo chi tiết như sau:",
+    "A32": "- Địa điểm giao hàng: {deliveryPlace}",
+    "C33": "{receiverName}",
+    "A34": "- Số vật tư nói trên sẽ được báo nợ cho Công ty {debitCompany}"
+  },
+  "lines": {
+    "firstRow": 20,
+    "capacity": 11,
+    "templateRow": 29,
+    "columns": {
+      "lineNo": "A",
+      "name": "B",
+      "designQtyT": "C",
+      "barLengthM": "D",
+      "unitWeight": "E",
+      "prevPcs": "F",
+      "prevKg": "G",
+      "qtyRequested": "H",
+      "qtyApproved": "J",
+      "stockPcs": "L",
+      "stockKg": "M",
+      "ratio": "P",
+      "specText": "Q",
+      "purpose": "R",
+      "neededDate": "S"
+    },
+    "formulas": {
+      "I": "ROUND(H{r}*$E{r}*$D{r},0)",
+      "K": "ROUND(J{r}*$E{r}*$D{r},0)",
+      "N": "F{r}+H{r}",
+      "O": "G{r}+I{r}"
+    },
+    "blockColumns": ["C", "P", "R", "S"],
+    "regroupColumns": ["Q"]
+  },
+  "signatures": {
+    "bdh_vat_tu": "A43",
+    "chi_huy_truong": "K43",
+    "requester": "R43"
+  }
+}

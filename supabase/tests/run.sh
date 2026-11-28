@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Chạy test SQL trên Postgres thường (CI/local không cần Docker).
+# Dùng: DB_URL=postgres://... bash supabase/tests/run.sh   (mặc định: sudo -u postgres, DB tạm)
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+DB=mp_test_$$
+PSQL=(psql -v ON_ERROR_STOP=1 -q -X)
+if [ -z "${DB_URL:-}" ]; then
+  sudo -u postgres createdb "$DB"
+  trap 'sudo -u postgres dropdb --if-exists "$DB"' EXIT
+  run() { sudo -u postgres "${PSQL[@]}" -d "$DB" "$@"; }
+else
+  run() { "${PSQL[@]}" "$DB_URL" "$@"; }
+fi
+run -f supabase/tests/_shim_plain_postgres.sql
+for f in supabase/migrations/*.sql; do run -f "$f"; done
+run -f supabase/tests/_grants.sql
+run -f supabase/seed.sql
+# các file test chạy nối tiếp trong cùng một phiên vì dùng chung dữ liệu
+cat supabase/tests/_fixtures.sql supabase/tests/rls_requests.test.sql supabase/tests/numbering.test.sql supabase/tests/approval.test.sql | run -t
+echo "Tất cả test SQL đạt"

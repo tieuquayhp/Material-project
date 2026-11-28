@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f3f4fb;
+  --surface: #ffffff;
+  --fg: #1c2040;
+  --muted: #575e7a;
+  --line: #e2e5f2;
+  --accent: #4f46e5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1120;
+    --surface: #171b30;
+    --fg: #e8eaf7;
+    --muted: #9ba2c2;
+    --line: #2a3052;
+    --accent: #8c94ff;
+  }
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
