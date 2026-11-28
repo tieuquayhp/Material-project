@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+# Dùng: python3 scripts/khac-them-cot-luy-ke.py <mẫu Khác sạch chưa có cột lũy kế> <file đầu ra>
 # Chèn 2 cột lũy kế (F, G) vào mẫu phiếu Khác ở mức XML để giữ nguyên định dạng, hình vẽ, vùng in.
 # Mở mẫu -> dịch các cột từ F sang phải 2 cột -> thêm F/G -> lưu file MỚI (không ghi đè mẫu gốc).
 import re, sys, zipfile, os
