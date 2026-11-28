@@ -262,5 +262,5 @@ của BDCC, giữ nguyên định dạng mẫu, lưu thành file mới.
 - Lark Base thôi là nơi nhập phiếu sau khi chuyển; không đồng bộ hai chiều.
 - Người dùng có kết nối mạng ở công trường; chỉ cần giữ bản nháp khi mất mạng ngắn.
 - Số người dùng dưới 50, số phiếu dưới 5.000 trong vòng đời dự án.
-- Nền tảng triển khai (web app riêng, nâng cấp artifact, hay dùng Lark làm dữ liệu) sẽ chốt ở bước plan,
-  theo lựa chọn của người dùng.
+- Nền tảng: web app riêng, mã nguồn trong repo Material-project (người dùng chọn ngày 2026-11-28);
+  công nghệ cụ thể chốt ở bước plan.
