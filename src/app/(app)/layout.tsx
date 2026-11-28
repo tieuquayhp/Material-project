@@ -37,9 +37,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           <Link href="/tong-quan" className="flex min-w-0 items-center gap-2.5" title="Tổng quan">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--accent)] text-[var(--on-accent)]">
-              <Icon name="building" />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-bdcc.png"
+              alt="BDCC"
+              width={56}
+              height={28}
+              className="h-7 w-14 shrink-0 rounded-md bg-white object-contain p-0.5"
+            />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-bold">{vi.app.name}</span>
               <span className="hidden truncate text-xs text-[var(--muted)] lg:block">
