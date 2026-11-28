@@ -1,5 +1,12 @@
 import { supabaseServer } from "@/lib/supabase/server";
-import { saveCompany, saveUnit, saveWorkItem } from "@/lib/actions/admin";
+import {
+  deleteDeliveryOption,
+  saveCompany,
+  saveDeliveryOption,
+  saveUnit,
+  saveWorkItem,
+} from "@/lib/actions/admin";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { AdminForm, Check } from "@/components/admin-form";
 import { Icon } from "@/components/icons";
 import { Card, Field, inputCls } from "@/components/ui";
@@ -15,6 +22,61 @@ type Company = {
 };
 type Unit = { id: string; name: string; company_id: string | null; sees_all_companies: boolean };
 type WorkItem = { id: string; name: string; aliases: string[]; is_active: boolean };
+type DeliveryOpt = {
+  id: string;
+  name: string;
+  kind: "receiver" | "place";
+  company_id: string | null;
+  is_default: boolean;
+  is_active: boolean;
+  sort_order: number;
+};
+
+function DeliveryFields({
+  d,
+  kind,
+  companies,
+}: {
+  d?: DeliveryOpt;
+  kind: "receiver" | "place";
+  companies: Company[];
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {d && <input type="hidden" name="id" value={d.id} />}
+      <input type="hidden" name="kind" value={kind} />
+      <Field
+        label={kind === "place" ? "Địa điểm giao hàng" : "Người nhận hàng"}
+        hint={kind === "receiver" ? "vd: Nguyễn Văn A - 09xx xxx xxx" : undefined}
+        className="col-span-2"
+      >
+        <input name="value" defaultValue={d?.name} required className={inputCls} />
+      </Field>
+      <Field label="Dùng cho công ty">
+        <select name="company_id" defaultValue={d?.company_id ?? ""} className={inputCls}>
+          <option value="">Mọi công ty</option>
+          {companies.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Thứ tự">
+        <input
+          name="sort_order"
+          inputMode="numeric"
+          defaultValue={d?.sort_order ?? 0}
+          className={inputCls}
+        />
+      </Field>
+      <div className="col-span-2 flex flex-wrap gap-x-4 sm:col-span-4">
+        <Check name="is_default" label="Tự chọn sẵn khi lập phiếu" defaultChecked={d?.is_default} />
+        <Check name="is_active" label="Đang dùng" defaultChecked={d?.is_active ?? true} />
+      </div>
+    </div>
+  );
+}
 
 function CompanyFields({ c }: { c?: Company }) {
   return (
@@ -80,15 +142,29 @@ function WorkItemFields({ w }: { w?: WorkItem }) {
 
 export default async function CatalogPage() {
   const sb = await supabaseServer();
-  const [{ data: c }, { data: u }, { data: w }] = await Promise.all([
+  const [{ data: c }, { data: u }, { data: w }, { data: dl }] = await Promise.all([
     sb
       .from("companies")
       .select("id, code, name, number_suffix, number_aliases, is_active")
       .order("code"),
     sb.from("units").select("id, name, company_id, sees_all_companies").order("name"),
     sb.from("work_items").select("id, name, aliases, is_active").order("name"),
+    sb
+      .from("delivery_options")
+      .select("id, name:value, kind, company_id, is_default, is_active, sort_order")
+      .order("sort_order")
+      .order("value"),
   ]);
   const companies = (c ?? []) as Company[];
+  const opts = (dl ?? []) as DeliveryOpt[];
+  const optSub = (r: DeliveryOpt) =>
+    [
+      r.company_id ? (companies.find((x) => x.id === r.company_id)?.code ?? "") : "mọi công ty",
+      r.is_default && "mặc định",
+      !r.is_active && "ngừng dùng",
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
   const section = <T extends { id: string; name: string }>(
     title: string,
@@ -124,7 +200,7 @@ export default async function CatalogPage() {
   );
 
   return (
-    <AdminShell title="Công ty, đơn vị, hạng mục">
+    <AdminShell title="Danh mục chung">
       {section(
         "Công ty đề nghị",
         companies,
@@ -167,6 +243,30 @@ export default async function CatalogPage() {
         </AdminForm>,
         (r) => (r.is_active ? r.aliases.join(", ") : "ngừng dùng"),
       )}
+      {(["place", "receiver"] as const).map((kind) => (
+        <div key={kind}>
+          {section(
+            kind === "place" ? "Địa điểm giao hàng" : "Người nhận hàng",
+            opts.filter((o) => o.kind === kind),
+            (r) => (
+              <div className="flex flex-col gap-3">
+                <AdminForm action={saveDeliveryOption}>
+                  <DeliveryFields d={r} kind={kind} companies={companies} />
+                </AdminForm>
+                <ConfirmDelete
+                  action={deleteDeliveryOption.bind(null, r.id)}
+                  label="Xoá"
+                  confirm={`Xoá “${r.name}”? Phiếu đã lập vẫn giữ nguyên nội dung.`}
+                />
+              </div>
+            ),
+            <AdminForm action={saveDeliveryOption} resetOnOk>
+              <DeliveryFields kind={kind} companies={companies} />
+            </AdminForm>,
+            optSub,
+          )}
+        </div>
+      ))}
     </AdminShell>
   );
 }

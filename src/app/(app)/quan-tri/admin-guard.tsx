@@ -6,7 +6,7 @@ import { SubTabs } from "@/components/nav-links";
 const tabs = [
   { href: "/quan-tri/nguoi-dung", label: "Người dùng" },
   { href: "/quan-tri/quy-trinh", label: "Quy trình duyệt" },
-  { href: "/quan-tri/danh-muc", label: "Công ty, đơn vị, hạng mục" },
+  { href: "/quan-tri/danh-muc", label: "Danh mục chung" },
   { href: "/quan-tri/nhap-file-cu", label: "Nhập file cũ" },
 ];
 
