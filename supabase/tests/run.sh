@@ -20,5 +20,5 @@ run -f supabase/deploy/update-06-vat-tu.sql && run -f supabase/deploy/update-06-
 run -f supabase/deploy/update-07-don-dat-hang.sql && run -f supabase/deploy/update-07-don-dat-hang.sql
 run -f supabase/deploy/update-09-quan-ly-vat-tu.sql && run -f supabase/deploy/update-09-quan-ly-vat-tu.sql
 # các file test chạy nối tiếp trong cùng một phiên vì dùng chung dữ liệu
-cat supabase/tests/_fixtures.sql supabase/tests/rls_requests.test.sql supabase/tests/numbering.test.sql supabase/tests/approval.test.sql supabase/tests/admin.test.sql supabase/tests/attachments.test.sql supabase/tests/purchase_orders.test.sql | run -t
+cat supabase/tests/_fixtures.sql supabase/tests/rls_requests.test.sql supabase/tests/numbering.test.sql supabase/tests/approval.test.sql supabase/tests/admin.test.sql supabase/tests/attachments.test.sql supabase/tests/purchase_orders.test.sql supabase/tests/gate_passes.test.sql | run -t
 echo "Tất cả test SQL đạt"

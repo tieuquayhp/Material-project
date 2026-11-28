@@ -24,6 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       badge: pending,
       match: ["/cho-duyet", "/don-dat-hang", "/vat-tu", "/nha-cung-cap"],
     },
+    { href: "/thu-tuc", label: "Thủ tục", icon: "clipboard" },
     ...(me?.roles.includes("admin")
       ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem]
       : []),
