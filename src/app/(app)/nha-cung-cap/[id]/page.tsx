@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getMe } from "@/lib/data";
+import { can, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 import { supabaseServer } from "@/lib/supabase/server";
 import { formatDate, formatNumber } from "@/lib/format";
 import { deleteSupplier, saveSupplier } from "@/lib/actions/catalog";
@@ -49,7 +50,7 @@ export default async function SupplierDetailPage({ params }: { params: Promise<{
   ]);
   if (!data) notFound();
   const s = data as unknown as SupplierRow;
-  const admin = !!me?.roles.includes("admin");
+  const admin = can(me, "materials.write");
   const orders = (pos ?? []) as unknown as Po[];
   const rows = ((offers ?? []) as unknown as Offer[])
     .map((o) => ({
@@ -75,6 +76,7 @@ export default async function SupplierDetailPage({ params }: { params: Promise<{
     ["Ghi chú", s.note],
   ];
 
+  if (!can(me, "materials.view")) return <NoAccess what="danh mục nhà cung cấp" />;
   return (
     <section className="flex flex-col gap-4">
       <PageHeader title={s.name} back={{ href: "/nha-cung-cap", label: "Nhà cung cấp" }}>

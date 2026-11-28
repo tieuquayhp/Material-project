@@ -7,15 +7,9 @@ import { fromDbError } from "./db-error";
 
 export type FormState = ActionResult<null> | null;
 
-const ROLES = ["viewer", "requester", "approver", "admin"] as const;
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const optUuid = (fd: FormData, k: string) => str(fd, k) || null;
 const bool = (fd: FormData, k: string) => fd.get(k) === "on";
-const roles = (fd: FormData) =>
-  fd
-    .getAll("roles")
-    .map(String)
-    .filter((r) => (ROLES as readonly string[]).includes(r));
 
 async function done(
   error: { code?: string; message?: string } | null,
@@ -23,46 +17,6 @@ async function done(
 ): Promise<FormState> {
   if (error) return error.code === "23505" ? fail("DUPLICATE_NAME") : fromDbError(error);
   revalidatePath(path);
-  return ok(null);
-}
-
-// ---- người dùng ----
-export async function createUser(_: FormState, fd: FormData): Promise<FormState> {
-  const sb = await supabaseServer();
-  const { error } = await sb.rpc("admin_create_user", {
-    p_email: str(fd, "email"),
-    p_password: str(fd, "password"),
-    p_full_name: str(fd, "full_name"),
-    p_position: str(fd, "position"),
-    p_unit: optUuid(fd, "unit_id"),
-    p_roles: roles(fd),
-  });
-  if (error) return fromDbError(error);
-  revalidatePath("/quan-tri/nguoi-dung");
-  return ok(null);
-}
-
-export async function updateUser(_: FormState, fd: FormData): Promise<FormState> {
-  const sb = await supabaseServer();
-  const id = str(fd, "id");
-  // ghi hồ sơ người dùng (RLS: chỉ admin)
-  const { error } = await sb
-    .from("profiles")
-    .update({
-      full_name: str(fd, "full_name"),
-      position: str(fd, "position"),
-      unit_id: optUuid(fd, "unit_id"),
-      roles: roles(fd).length ? roles(fd) : ["viewer"],
-      is_active: bool(fd, "is_active"),
-    })
-    .eq("id", id);
-  if (error) return done(error, "");
-  const pw = str(fd, "password");
-  if (pw) {
-    const r = await sb.rpc("admin_set_password", { p_user: id, p_password: pw });
-    if (r.error) return fromDbError(r.error);
-  }
-  revalidatePath("/quan-tri/nguoi-dung");
   return ok(null);
 }
 

@@ -53,6 +53,8 @@ export const vi = {
     PO_HAS_RECEIPTS: "Đơn đã nhận hàng nên không xoá được, hãy huỷ đơn",
     IN_USE:
       "Đang được dùng trong phiếu hoặc đơn đặt hàng nên không xoá được, hãy bỏ chọn Đang dùng",
+    ROLE_SYSTEM: "Vai trò mặc định của hệ thống không xoá được",
+    ROLE_IN_USE: "Vai trò đang gán cho người dùng nên không xoá được, hãy bỏ vai trò khỏi người dùng trước",
     UNKNOWN: "Có lỗi xảy ra, vui lòng thử lại",
   },
   warnings: {

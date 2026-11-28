@@ -124,7 +124,7 @@ export default async function CatalogPage() {
   );
 
   return (
-    <AdminShell title="Công ty, đơn vị, hạng mục">
+    <AdminShell title="Công ty, đơn vị, hạng mục" perm="admin.catalog">
       {section(
         "Công ty đề nghị",
         companies,

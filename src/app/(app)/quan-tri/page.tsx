@@ -1,4 +1,7 @@
 import { redirect } from "next/navigation";
-export default function AdminIndex() {
-  redirect("/quan-tri/nguoi-dung");
+import { getMe } from "@/lib/data";
+import { firstAdminTab } from "./admin-guard";
+
+export default async function AdminIndex() {
+  redirect(firstAdminTab(await getMe()) ?? "/tong-quan");
 }

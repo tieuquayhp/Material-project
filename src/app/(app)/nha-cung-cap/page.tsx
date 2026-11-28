@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getMe } from "@/lib/data";
+import { can, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 import { supabaseServer } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/format";
 import { Icon } from "@/components/icons";
@@ -51,11 +52,12 @@ export default async function SuppliersPage({
   const inactive = all.filter((s) => !s.is_active).length;
   const filtered = !!q.trim() || tat === "1";
 
+  if (!can(me, "materials.view")) return <NoAccess what="danh mục nhà cung cấp" />;
   return (
     <section className="flex flex-col gap-4">
       <RequestTabs />
       <PageHeader title="Nhà cung cấp">
-        {me?.roles.includes("admin") && (
+        {can(me, "materials.write") && (
           <LinkButton href="/nha-cung-cap/moi" icon="plus" primary>
             Thêm nhà cung cấp
           </LinkButton>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { can, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 import { formatDate, formatNumber } from "@/lib/format";
 import { PO_SELECT, type PoRow } from "@/lib/po-data";
 import { Icon } from "@/components/icons";
@@ -77,11 +78,12 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
     ["cancelled", "Đã huỷ"],
   ];
 
+  if (!can(me, "po.view")) return <NoAccess what="đơn đặt hàng" />;
   return (
     <section className="flex flex-col gap-4">
       <RequestTabs />
       <PageHeader title="Đơn đặt hàng">
-        {can(me, "requester") && (
+        {can(me, "po.write") && (
           <LinkButton href="/don-dat-hang/moi" icon="plus" primary>
             Lập đơn
           </LinkButton>

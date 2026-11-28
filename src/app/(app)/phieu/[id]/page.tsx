@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { can, getMe } from "@/lib/data";
+import { can, canWriteFor, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 import { formatDate, formatNumber } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
@@ -102,7 +103,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
   const nameOf = new Map((people ?? []).map((p) => [p.id, p.full_name]));
   const isDraft = r.status === "draft";
   const canWrite =
-    can(me, "requester") && (me?.roles.includes("admin") || me?.companyId === r.company_id);
+    canWriteFor(me, "requests", r.company_id);
 
   const info: [string, string][] = [
     ["Công ty", (r.companies as { name: string } | null)?.name ?? ""],
@@ -124,6 +125,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
       .filter(Boolean)
       .join(" · ");
 
+  if (!can(me, "requests.view") && !isApprover) return <NoAccess what="phiếu đề nghị" />;
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
