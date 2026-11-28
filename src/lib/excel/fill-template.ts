@@ -17,6 +17,9 @@ export interface ExportLine {
   unitWeight?: number | null;
   prevPcs?: number | null;
   prevKg?: number | null;
+  /** lũy kế theo ĐVT của dòng (phiếu Khác) */
+  prevQty?: number | null;
+  cumQty?: number | null;
   stockPcs?: number | null;
   stockKg?: number | null;
   ratio?: number | null;

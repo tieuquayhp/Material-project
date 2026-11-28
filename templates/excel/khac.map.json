@@ -5,7 +5,7 @@
   "header": {
     "A1": "CÔNG TY {companyNameUpper}",
     "B2": "Số: {requestNo}",
-    "G3": "{place}, ngày {dd} tháng {mm} năm {yyyy}",
+    "H3": "{place}, ngày {dd} tháng {mm} năm {yyyy}",
     "A6": "{roundLabel}",
     "E8": "- Ban điều hành dự án {projectName}",
     "B9": "Người đề nghị: {requesterName}",
@@ -27,9 +27,11 @@
       "unit": "C",
       "qtyRequested": "D",
       "qtyApproved": "E",
-      "specText": "F",
-      "purpose": "G",
-      "neededDate": "I"
+      "prevQty": "F",
+      "cumQty": "G",
+      "specText": "H",
+      "purpose": "I",
+      "neededDate": "K"
     },
     "formulas": {},
     "blockColumns": [],
@@ -37,7 +39,7 @@
   },
   "signatures": {
     "bdh_vat_tu": "A40",
-    "chi_huy_truong": "F40",
-    "requester": "H40"
+    "chi_huy_truong": "H40",
+    "requester": "J40"
   }
 }
