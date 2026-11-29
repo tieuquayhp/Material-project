@@ -10,6 +10,8 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: material
+      # sắp xếp chữ tiếng Việt như Supabase (ICU); bản Alpine không có locale libc
+      POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=en-US --locale=C"
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: e2e-postgres
       AUTHENTICATOR_PASSWORD: e2e-authenticator
