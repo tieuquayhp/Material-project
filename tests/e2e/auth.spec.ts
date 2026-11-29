@@ -26,7 +26,7 @@ test("sai mật khẩu báo lỗi, đúng thì vào được, đăng xuất thì
 
   const me = await page.request.get("/api/auth/me");
   expect(me.ok()).toBe(true);
-  expect((await me.json()).email).toBe("admin@e2e.test");
+  expect((await me.json()).user?.email).toBe("admin@e2e.test");
 
   await page.request.post("/api/auth/logout");
   await page.goto("/hop-dong");
@@ -40,4 +40,23 @@ test("tài khoản ngừng dùng không đăng nhập được", async ({ page }
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.locator("p[role=alert]")).toBeVisible();
   await expect(page).toHaveURL(/dang-nhap/);
+});
+
+test.describe("khi trình duyệt chưa chạy JS", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("form vẫn đăng nhập được và mật khẩu không lộ trên địa chỉ", async ({ page }) => {
+    await page.goto("/dang-nhap");
+    await page.getByLabel("Email").fill("lap.tv@e2e.test");
+    await page.getByLabel("Mật khẩu").fill("sai-mat-khau");
+    await page.getByRole("button", { name: "Đăng nhập" }).click();
+    await expect(page).toHaveURL(/\/dang-nhap\?loi=INVALID$/);
+    expect(page.url()).not.toContain("sai-mat-khau");
+
+    await page.getByLabel("Email").fill("lap.tv@e2e.test");
+    await page.getByLabel("Mật khẩu").fill(PASSWORD);
+    await page.getByRole("button", { name: "Đăng nhập" }).click();
+    await expect(page).toHaveURL(/\/tong-quan$/);
+    expect(page.url()).not.toContain(PASSWORD);
+  });
 });

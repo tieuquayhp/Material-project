@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "@/lib/supabase/client";
 import { vi } from "@/lib/i18n/vi";
+import { LOGIN_MESSAGES } from "@/lib/db/login-messages";
 import { Icon } from "@/components/icons";
 import { Alert, Button, Field, inputCls } from "@/components/ui";
 
@@ -12,6 +13,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // lỗi trả về khi form được gửi trực tiếp (trước khi JS tải xong)
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("loi");
+    if (code) setError(LOGIN_MESSAGES[code] ?? LOGIN_MESSAGES.INVALID);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -36,6 +43,8 @@ export default function LoginPage() {
         </div>
       </div>
       <form
+        method="post"
+        action="/api/auth/login"
         onSubmit={submit}
         className="flex flex-col gap-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm"
       >

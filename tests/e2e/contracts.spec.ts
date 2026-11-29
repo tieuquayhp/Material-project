@@ -14,7 +14,9 @@ test("lập hợp đồng, tải file scan lên và mở lại được", async 
   await page.getByLabel("Hiệu lực đến").fill("2027-10-31");
   await page.getByPlaceholder("Gõ mã hoặc tên vật tư").first().fill("E2E-GIAY – Giầy bảo hộ thử E2E");
   await page.getByLabel("Khối lượng").first().fill("120");
-  await page.getByRole("button", { name: "Lưu hợp đồng" }).click();
+  const save = page.getByRole("button", { name: "Lưu hợp đồng" });
+  await save.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await save.click();
 
   await expect(page).toHaveURL(/\/hop-dong\/[0-9a-f-]{36}$/);
   await expect(page.getByText(no).first()).toBeVisible();
