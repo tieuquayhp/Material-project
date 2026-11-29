@@ -26,11 +26,11 @@ test("lập hợp đồng, tải file scan lên và mở lại được", async 
   const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
   await page.locator('input[type="file"]').setInputFiles({ name: "scan hợp đồng.pdf", mimeType: "application/pdf", buffer: pdf });
   await expect(page.getByText("Đã tải 1 file")).toBeVisible();
-  await expect(page.getByRole("button", { name: "scan hợp đồng.pdf" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "scan hợp đồng.pdf", exact: true })).toBeVisible();
 
   // mở file: link ký tạm phải trả đúng nội dung
   const popupPromise = context.waitForEvent("page");
-  await page.getByRole("button", { name: "scan hợp đồng.pdf" }).click();
+  await page.getByRole("button", { name: "scan hợp đồng.pdf", exact: true }).click();
   const popup = await popupPromise;
   const url = popup.url() === "about:blank" ? (await popup.waitForURL(/api\/storage\/object/), popup.url()) : popup.url();
   expect(url).toMatch(/\/api\/storage\/object\?t=/);
