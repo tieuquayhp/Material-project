@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { vi } from "@/lib/i18n/vi";
-import { can, canAdmin, getMe } from "@/lib/data";
+import { can, canAdmin, getMe, getPendingCount } from "@/lib/data";
 import { signOut } from "@/lib/actions/requests";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Icon } from "@/components/icons";
@@ -13,9 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // chấm đỏ số phiếu chờ duyệt và chuông thông báo — chạy song song cho nhanh
   const sb = await supabaseServer();
   const [pending, bell] = await Promise.all([
-    can(me, "requests.approve")
-      ? sb.rpc("my_pending_requests").then(({ data }) => (Array.isArray(data) ? data.length : 0))
-      : Promise.resolve(0),
+    can(me, "requests.approve") ? getPendingCount() : Promise.resolve(0),
     me
       ? // tạo thông báo hợp đồng sắp hết hạn (tối đa 1 lần/giờ/người) rồi lấy số chưa đọc
         sb.rpc("ensure_expiry_notifications").then(() => loadBell(sb))

@@ -5,6 +5,7 @@ import { NoAccess } from "@/components/no-access";
 import { formatDate, formatNumber } from "@/lib/format";
 import { FLAG_LABEL, loadVolume, parseVolumeFilter, volumeQuery, type VolumeFlag, type VolumeRow } from "@/lib/volume";
 import { Icon } from "@/components/icons";
+import { MobileFilters } from "@/components/mobile-filters";
 import { Alert, Button, Card, EmptyState, PageHeader, SectionTitle, StatusBadge, buttonCls, cx, inputCls } from "@/components/ui";
 
 export const metadata = { title: "Khối lượng" };
@@ -67,16 +68,16 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
             ["Dòng NCC × vật tư", formatNumber(all.length), ""],
             ["Vượt hợp đồng", formatNumber(count("over")), "over"],
             ["Ngoài hợp đồng", formatNumber(count("outside_contract")), "outside_contract"],
-            ["Giá trị báo nợ (đang lọc)", formatNumber(Math.round(totalAmount)), ""],
-          ] as [string, string, string][]
-        ).map(([k, v, co]) => {
+            ["Giá trị báo nợ (đang lọc)", formatNumber(Math.round(totalAmount)), "", true],
+          ] as [string, string, string, boolean?][]
+        ).map(([k, v, co, wide]) => {
           const body = (
             <>
               <span className="text-xs font-semibold text-[var(--muted)]">{k}</span>
-              <span className={cx("num break-all text-xl font-bold tracking-tight sm:text-2xl", co === "over" && Number(v) > 0 && "text-red-600")}>{v}</span>
+              <span className={cx("num text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl", co === "over" && Number(v) > 0 && "text-red-600")}>{v}</span>
             </>
           );
-          const cls = "flex min-w-0 flex-col gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4";
+          const cls = cx("flex min-w-0 flex-col gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4", wide && "col-span-2 sm:col-span-1");
           return co ? (
             <Link key={k} href={link({ co, page: "" })} className={cx(cls, "hover:border-[var(--accent)]")}>
               {body}
@@ -92,50 +93,52 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
       <form role="search" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-2 lg:grid-cols-4">
         {f.vt && <input type="hidden" name="vt" value={f.vt} />}
         <input name="q" type="search" defaultValue={f.q} placeholder="Tìm NCC, vật tư…" className={inputCls} aria-label="Tìm" />
-        <select name="ncc" defaultValue={f.ncc} className={inputCls} aria-label="Nhà cung cấp">
-          <option value="">Mọi nhà cung cấp</option>
-          {(sups.data ?? []).map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        {seesAll && (
-          <select name="cty" defaultValue={f.cty} className={inputCls} aria-label="Công ty">
-            <option value="">Mọi công ty</option>
-            {(comps.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
+        <MobileFilters active={[f.ncc, f.cty, f.hd, f.co, f.tu, f.den].filter(Boolean).length}>
+          <select name="ncc" defaultValue={f.ncc} className={inputCls} aria-label="Nhà cung cấp">
+            <option value="">Mọi nhà cung cấp</option>
+            {(sups.data ?? []).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
               </option>
             ))}
           </select>
-        )}
-        {(cons.data ?? []).length > 0 && (
-          <select name="hd" defaultValue={f.hd} className={inputCls} aria-label="Hợp đồng">
-            <option value="">Mọi hợp đồng</option>
-            {(cons.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.contract_no} · {c.supplier_name}
+          {seesAll && (
+            <select name="cty" defaultValue={f.cty} className={inputCls} aria-label="Công ty">
+              <option value="">Mọi công ty</option>
+              {(comps.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+          {(cons.data ?? []).length > 0 && (
+            <select name="hd" defaultValue={f.hd} className={inputCls} aria-label="Hợp đồng">
+              <option value="">Mọi hợp đồng</option>
+              {(cons.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.contract_no} · {c.supplier_name}
+                </option>
+              ))}
+            </select>
+          )}
+          <select name="co" defaultValue={f.co} className={inputCls} aria-label="Cảnh báo">
+            <option value="">Mọi trạng thái</option>
+            {(Object.entries(FLAG_LABEL) as [VolumeFlag, string][]).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
               </option>
             ))}
           </select>
-        )}
-        <select name="co" defaultValue={f.co} className={inputCls} aria-label="Cảnh báo">
-          <option value="">Mọi trạng thái</option>
-          {(Object.entries(FLAG_LABEL) as [VolumeFlag, string][]).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-        <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
-          Từ
-          <input type="date" name="tu" defaultValue={f.tu} className={inputCls} />
-        </label>
-        <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
-          Đến
-          <input type="date" name="den" defaultValue={f.den} className={inputCls} />
-        </label>
+          <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
+            Từ
+            <input type="date" name="tu" defaultValue={f.tu} className={inputCls} />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
+            Đến
+            <input type="date" name="den" defaultValue={f.den} className={inputCls} />
+          </label>
+        </MobileFilters>
         <div className="flex items-center gap-2">
           <Button type="submit" variant="primary" icon="filter">
             Lọc

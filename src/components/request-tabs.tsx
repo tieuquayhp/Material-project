@@ -1,5 +1,4 @@
-import { can, getMe } from "@/lib/data";
-import { supabaseServer } from "@/lib/supabase/server";
+import { can, getMe, getPendingCount } from "@/lib/data";
 import { SubTabs, type NavItem } from "@/components/nav-links";
 
 /** Tab phụ của menu Quản lý vật tư: phiếu đề nghị, đơn đặt hàng, vật tư, nhà cung cấp, hàng chờ duyệt (người duyệt).
@@ -18,11 +17,11 @@ export async function RequestTabs() {
       : []),
   ];
   if (can(me, "requests.approve")) {
-    const { data } = await (await supabaseServer()).rpc("my_pending_requests");
+    const pending = await getPendingCount();
     items.splice(can(me, "requests.view") ? 1 : 0, 0, {
       href: "/cho-duyet",
       label: "Chờ tôi duyệt",
-      badge: Array.isArray(data) ? data.length : 0,
+      badge: pending,
     });
   }
   return <SubTabs label="Mục quản lý vật tư" items={items} />;
