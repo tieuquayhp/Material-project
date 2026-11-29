@@ -26,18 +26,22 @@ test("lập hợp đồng, tải file scan lên và mở lại được", async 
   const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
   await page.locator('input[type="file"]').setInputFiles({ name: "scan hợp đồng.pdf", mimeType: "application/pdf", buffer: pdf });
   await expect(page.getByText("Đã tải 1 file")).toBeVisible();
-  await expect(page.getByRole("button", { name: "scan hợp đồng.pdf", exact: true })).toBeVisible();
+  // danh sách cập nhật bằng router.refresh; tải lại trang để kiểm dữ liệu đã lưu thật
+  await page.reload();
+  const fileBtn = page.getByRole("button", { name: "scan hợp đồng.pdf", exact: true });
+  await expect(fileBtn).toBeVisible();
 
-  // mở file: link ký tạm phải trả đúng nội dung
+  // mở file: app xin link ký tạm rồi mở tab mới; link phải trả đúng nội dung
+  const signed = page.waitForResponse((r) => r.url().includes("/api/storage/sign") && r.request().method() === "POST");
   const popupPromise = context.waitForEvent("page");
-  await page.getByRole("button", { name: "scan hợp đồng.pdf", exact: true }).click();
-  const popup = await popupPromise;
-  const url = popup.url() === "about:blank" ? (await popup.waitForURL(/api\/storage\/object/), popup.url()) : popup.url();
+  await fileBtn.click();
+  const body = await (await signed).json();
+  const url: string = body.signedUrl;
   expect(url).toMatch(/\/api\/storage\/object\?t=/);
   const res = await page.request.get(url);
   expect(res.status()).toBe(200);
   expect((await res.body()).subarray(0, 8).toString()).toBe("%PDF-1.4");
-  await popup.close();
+  await (await popupPromise).close();
 
   // link giả mạo bị từ chối
   const bad = await page.request.get("/api/storage/object?t=abc.def.ghi");
