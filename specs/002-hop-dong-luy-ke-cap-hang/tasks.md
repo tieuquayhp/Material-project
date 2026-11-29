@@ -130,16 +130,16 @@ an toàn `supabase/deploy/update-NN-*.sql` (dán vào SQL Editor), và được 
 
 ### Tests cho US4
 
-- [ ] T045 [P] [US4] Test SQL `supabase/tests/notifications.test.sql`: người nhận đúng theo quyền + phạm vi công ty, loại trừ người đã tắt loại đó; `dedupe_key` chặn trùng (nạp lại không sinh thêm, `ensure_expiry_notifications()` gọi 2 lần chỉ 1 thông báo); `notify_step` có tiêu đề + đường dẫn; người dùng chỉ đọc/sửa thông báo của mình
+- [x] T045 [P] [US4] Test SQL `supabase/tests/notifications.test.sql`: người nhận đúng theo quyền + phạm vi công ty, loại trừ người đã tắt loại đó; `dedupe_key` chặn trùng (nạp lại không sinh thêm, `ensure_expiry_notifications()` gọi 2 lần chỉ 1 thông báo); `notify_step` có tiêu đề + đường dẫn; người dùng chỉ đọc/sửa thông báo của mình
 
 ### Implementation cho US4
 
-- [ ] T046 [US4] Migration `supabase/migrations/20261129000023_notifications_v2.sql`: thêm cột `notifications.title`, `.body`, `.link`, `.ref_table`, `.ref_id`, `.dedupe_key` + UNIQUE `(user_id, dedupe_key)` (data-model.md §4); bảng `notification_prefs` (data-model.md `notification_prefs.(user_id, kind)` PK, `.enabled`); hàm `notification_recipients(kind, company_id, supplier_id)`; `ensure_expiry_notifications()` giới hạn 1 lần/giờ/người; cập nhật `notify_step` thêm tiêu đề/đường dẫn; RLS
-- [ ] T047 [US4] Nối `tracking_import_apply` (T019): sinh `over_contract`, `outside_contract`, `tracking_import` qua `notification_recipients` (làm T045 xanh)
-- [ ] T048 [US4] `supabase/deploy/update-18-thong-bao.sql` + `run.sh`
-- [ ] T049 [P] [US4] `src/lib/actions/notifications.ts`: `markRead`, `setNotificationPref`
-- [ ] T050 [P] [US4] `src/components/notification-bell.tsx`: số chưa đọc, danh sách gần nhất, bấm đi tới `link`; gắn vào `src/app/(app)/layout.tsx` (thanh trên và menu dưới điện thoại), gọi `ensure_expiry_notifications()` khi tải layout
-- [ ] T051 [US4] Trang `src/app/(app)/thong-bao/page.tsx`: danh sách đầy đủ, đánh dấu đã đọc tất cả, khối cài đặt bật/tắt từng loại
+- [x] T046 [US4] Migration `supabase/migrations/20261129000024_notifications_v2.sql`: thêm cột `notifications.title`, `.body`, `.link`, `.ref_table`, `.ref_id`, `.dedupe_key` + UNIQUE `(user_id, dedupe_key)` (data-model.md §4); bảng `notification_prefs` (data-model.md `notification_prefs.(user_id, kind)` PK, `.enabled`); hàm `notification_recipients(kind, company_id, supplier_id)`; `ensure_expiry_notifications()` giới hạn 1 lần/giờ/người; cập nhật `notify_step` thêm tiêu đề/đường dẫn; RLS
+- [x] T047 [US4] Nối `tracking_import_apply` (T019): sinh `over_contract`, `outside_contract`, `tracking_import` qua `notification_recipients` (làm T045 xanh)
+- [x] T048 [US4] `supabase/deploy/update-18-thong-bao.sql` + `run.sh`
+- [x] T049 [P] [US4] `src/lib/actions/notifications.ts`: `markRead`, `setNotificationPref`
+- [x] T050 [P] [US4] `src/components/notification-bell.tsx`: số chưa đọc, danh sách gần nhất, bấm đi tới `link`; gắn vào `src/app/(app)/layout.tsx` (thanh trên và menu dưới điện thoại), gọi `ensure_expiry_notifications()` khi tải layout
+- [x] T051 [US4] Trang `src/app/(app)/thong-bao/page.tsx`: danh sách đầy đủ, đánh dấu đã đọc tất cả, khối cài đặt bật/tắt từng loại
 
 **Checkpoint**: cả 4 story hoàn tất.
 

@@ -5,14 +5,23 @@ import { signOut } from "@/lib/actions/requests";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Icon } from "@/components/icons";
 import { MainNav, type NavItem } from "@/components/nav-links";
+import { NotificationBell } from "@/components/notification-bell";
+import { loadBell } from "@/lib/notifications";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe();
   // số phiếu đang chờ người dùng duyệt, hiện thành chấm đỏ trên menu
   let pending = 0;
+  const sb = await supabaseServer();
   if (can(me, "requests.approve")) {
-    const { data } = await (await supabaseServer()).rpc("my_pending_requests");
+    const { data } = await sb.rpc("my_pending_requests");
     pending = Array.isArray(data) ? data.length : 0;
+  }
+  // thông báo: tạo thông báo hợp đồng sắp hết hạn (tối đa 1 lần/giờ/người) rồi lấy số chưa đọc
+  let bell = { unread: 0, items: [] as Awaited<ReturnType<typeof loadBell>>["items"] };
+  if (me) {
+    await sb.rpc("ensure_expiry_notifications");
+    bell = await loadBell(sb);
   }
   // mục chính; Tổng quan là trang mở đầu, vào bằng logo
   // mục Quản lý vật tư mở tab đầu tiên người dùng được xem
@@ -34,15 +43,33 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             short: "Vật tư",
             icon: "box",
             badge: pending,
-            match: ["/phieu", "/cho-duyet", "/don-dat-hang", "/hop-dong", "/vat-tu", "/nha-cung-cap"],
+            match: [
+              "/phieu",
+              "/cho-duyet",
+              "/don-dat-hang",
+              "/hop-dong",
+              "/vat-tu",
+              "/nha-cung-cap",
+            ],
           } as NavItem,
         ]
       : []),
     ...(can(me, "volume.view")
-      ? [{ href: "/khoi-luong", label: "Khối lượng", short: "Khối lượng", icon: "chart" } as NavItem]
+      ? [
+          {
+            href: "/khoi-luong",
+            label: "Khối lượng",
+            short: "Khối lượng",
+            icon: "chart",
+          } as NavItem,
+        ]
       : []),
-    ...(can(me, "gate.view") ? [{ href: "/thu-tuc", label: "Thủ tục", icon: "clipboard" } as NavItem] : []),
-    ...(canAdmin(me) ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem] : []),
+    ...(can(me, "gate.view")
+      ? [{ href: "/thu-tuc", label: "Thủ tục", icon: "clipboard" } as NavItem]
+      : []),
+    ...(canAdmin(me)
+      ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem]
+      : []),
   ];
   const initials =
     (me?.fullName || me?.email || "?").trim().split(/\s+/).at(-1)?.[0]?.toUpperCase() ?? "?";
@@ -71,29 +98,34 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <MainNav items={nav} variant="top" />
           </div>
           {me && (
-            <form action={signOut} className="ml-auto flex min-w-0 items-center gap-2">
-              <span className="hidden min-w-0 text-right leading-tight md:block">
-                <span className="block truncate text-sm font-semibold">
-                  {me.fullName || me.email}
+            <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
+              <NotificationBell unread={bell.unread} items={bell.items} />
+              <form action={signOut} className="flex min-w-0 items-center gap-2">
+                <span className="hidden min-w-0 text-right leading-tight md:block">
+                  <span className="block truncate text-sm font-semibold">
+                    {me.fullName || me.email}
+                  </span>
+                  {me.unitName && (
+                    <span className="block truncate text-xs text-[var(--muted)]">
+                      {me.unitName}
+                    </span>
+                  )}
                 </span>
-                {me.unitName && (
-                  <span className="block truncate text-xs text-[var(--muted)]">{me.unitName}</span>
-                )}
-              </span>
-              <span
-                className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent)]"
-                aria-hidden="true"
-              >
-                {initials}
-              </span>
-              <button
-                title="Đăng xuất"
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
-              >
-                <Icon name="logout" />
-                <span className="sr-only">Đăng xuất</span>
-              </button>
-            </form>
+                <span
+                  className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent)]"
+                  aria-hidden="true"
+                >
+                  {initials}
+                </span>
+                <button
+                  title="Đăng xuất"
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
+                >
+                  <Icon name="logout" />
+                  <span className="sr-only">Đăng xuất</span>
+                </button>
+              </form>
+            </div>
           )}
         </div>
       </header>
