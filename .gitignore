@@ -17,3 +17,4 @@ supabase/.temp/
 scripts/legacy/*.json
 !scripts/legacy/hang-muc-map.json
 scripts/legacy/out/
+compose.local.yml
