@@ -47,6 +47,11 @@
   --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
 }
 
+/* phần tử được cuộn tới/được focus không nằm dưới thanh điều hướng đáy */
+html {
+  scroll-padding-bottom: calc(var(--tabbar-h) + 0.5rem);
+}
+
 body {
   background: var(--bg);
   color: var(--fg);

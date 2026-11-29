@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db as SupabaseClient } from "@/lib/db/core";
 import type { Perm } from "@/lib/data";
 
 export type NotificationKind =

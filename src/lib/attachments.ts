@@ -56,7 +56,13 @@ export function storagePath(requestId: string, fileName: string) {
       .replace(/[^A-Za-z0-9_-]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 60) || "file";
-  return `${requestId}/${crypto.randomUUID().slice(0, 8)}-${base}${ext}`;
+  return `${requestId}/${randomHex(8)}-${base}${ext}`;
+}
+
+/** crypto.randomUUID chỉ có trên HTTPS/localhost; getRandomValues dùng được cả khi mở qua http trong mạng nội bộ */
+function randomHex(len: number) {
+  const bytes = crypto.getRandomValues(new Uint8Array(Math.ceil(len / 2)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("").slice(0, len);
 }
 
 export function mimeOf(name: string, given = "") {

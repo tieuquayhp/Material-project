@@ -1,28 +1,29 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE, sessionCookieOptions, shouldRefresh, signSession, verifySession } from "@/lib/db/session";
 
-// Làm mới phiên đăng nhập và chuyển người chưa đăng nhập về /dang-nhap
+// Kiểm tra phiên đăng nhập (spec 003): chưa đăng nhập → /dang-nhap (API trả 401); phiên sắp hết thì cấp lại.
+const PUBLIC = ["/dang-nhap", "/api/auth/login", "/api/storage/object"];
+
 export async function middleware(req: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return NextResponse.next(); // chưa cấu hình Supabase: trang sẽ báo lỗi cấu hình
+  const { pathname } = req.nextUrl;
+  if (PUBLIC.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
+  if (!process.env.JWT_SECRET) return NextResponse.next(); // chưa cấu hình: trang sẽ báo lỗi cấu hình
 
-  let res = NextResponse.next({ request: req });
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll: () => req.cookies.getAll(),
-      setAll: (list) => {
-        list.forEach(({ name, value }) => req.cookies.set(name, value));
-        res = NextResponse.next({ request: req });
-        list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
-      },
-    },
-  });
-  const { data } = await supabase.auth.getUser();
-  if (!data.user && !req.nextUrl.pathname.startsWith("/dang-nhap")) {
+  const s = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!s) {
+    if (pathname.startsWith("/api/"))
+      return NextResponse.json({ code: "NOT_ALLOWED", message: "Phiên đăng nhập đã hết, vui lòng đăng nhập lại." }, { status: 401 });
     const to = req.nextUrl.clone();
     to.pathname = "/dang-nhap";
-    return NextResponse.redirect(to);
+    to.search = "";
+    const res = NextResponse.redirect(to);
+    res.cookies.delete(SESSION_COOKIE);
+    return res;
+  }
+  const res = NextResponse.next();
+  if (shouldRefresh(s)) {
+    const secure = req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
+    res.cookies.set(SESSION_COOKIE, await signSession({ id: s.id, email: s.email }), sessionCookieOptions(secure));
   }
   return res;
 }

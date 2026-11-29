@@ -21,6 +21,7 @@ language sql stable security definer set search_path = public as $$
      where d.company_id = p_company and d.round_no = p_round and d.state = 'active'))
 $$;
 
+drop view if exists public.volume_summary_v;
 drop function if exists public.volume_summary(date, date, uuid, uuid, uuid, uuid);
 create or replace function public.volume_summary(
   p_from date default null, p_to date default null, p_supplier uuid default null, p_company uuid default null,
