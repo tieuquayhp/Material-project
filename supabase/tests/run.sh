@@ -12,23 +12,24 @@ if [ -z "${DB_URL:-}" ]; then
 else
   run() { "${PSQL[@]}" "$DB_URL" "$@"; }
 fi
-run -f supabase/tests/_shim_plain_postgres.sql
+run -f supabase/bootstrap.sql; run -f supabase/bootstrap.sql
 for f in supabase/migrations/*.sql; do run -f "$f"; done
 run -f supabase/tests/_grants.sql
 run -f supabase/seed.sql
-run -f supabase/deploy/update-06-vat-tu.sql && run -f supabase/deploy/update-06-vat-tu.sql
-run -f supabase/deploy/update-07-don-dat-hang.sql && run -f supabase/deploy/update-07-don-dat-hang.sql
-run -f supabase/deploy/update-09-quan-ly-vat-tu.sql && run -f supabase/deploy/update-09-quan-ly-vat-tu.sql
-run -f supabase/deploy/update-10-giay-vao-cong-cap-cho.sql && run -f supabase/deploy/update-10-giay-vao-cong-cap-cho.sql
-run -f supabase/deploy/update-11-nguoi-nhan-noi-giao.sql && run -f supabase/deploy/update-11-nguoi-nhan-noi-giao.sql
+run -f supabase/deploy/update-06-vat-tu.sql; run -f supabase/deploy/update-06-vat-tu.sql
+run -f supabase/deploy/update-07-don-dat-hang.sql; run -f supabase/deploy/update-07-don-dat-hang.sql
+run -f supabase/deploy/update-09-quan-ly-vat-tu.sql; run -f supabase/deploy/update-09-quan-ly-vat-tu.sql
+run -f supabase/deploy/update-10-giay-vao-cong-cap-cho.sql; run -f supabase/deploy/update-10-giay-vao-cong-cap-cho.sql
+run -f supabase/deploy/update-11-nguoi-nhan-noi-giao.sql; run -f supabase/deploy/update-11-nguoi-nhan-noi-giao.sql
 run -c "do \$\$ begin assert (select count(*) from public.delivery_options) = 2, 'chạy lại không nhân đôi dữ liệu mẫu'; end \$\$"
-run -f supabase/deploy/update-12-phan-quyen.sql && run -f supabase/deploy/update-12-phan-quyen.sql
-run -f supabase/deploy/update-13-quyen-noi-giao.sql && run -f supabase/deploy/update-13-quyen-noi-giao.sql
-run -f supabase/deploy/update-14-luy-ke-vat-tu.sql && run -f supabase/deploy/update-14-luy-ke-vat-tu.sql
-run -f supabase/deploy/update-15-nap-tracking.sql && run -f supabase/deploy/update-15-nap-tracking.sql
-run -f supabase/deploy/update-16-hop-dong.sql && run -f supabase/deploy/update-16-hop-dong.sql
-run -f supabase/deploy/update-17-khoi-luong.sql && run -f supabase/deploy/update-17-khoi-luong.sql
-run -f supabase/deploy/update-18-thong-bao.sql && run -f supabase/deploy/update-18-thong-bao.sql
+run -f supabase/deploy/update-12-phan-quyen.sql; run -f supabase/deploy/update-12-phan-quyen.sql
+run -f supabase/deploy/update-13-quyen-noi-giao.sql; run -f supabase/deploy/update-13-quyen-noi-giao.sql
+run -f supabase/deploy/update-14-luy-ke-vat-tu.sql; run -f supabase/deploy/update-14-luy-ke-vat-tu.sql
+run -f supabase/deploy/update-15-nap-tracking.sql; run -f supabase/deploy/update-15-nap-tracking.sql
+run -f supabase/deploy/update-16-hop-dong.sql; run -f supabase/deploy/update-16-hop-dong.sql
+run -f supabase/deploy/update-17-khoi-luong.sql; run -f supabase/deploy/update-17-khoi-luong.sql
+run -f supabase/deploy/update-18-thong-bao.sql; run -f supabase/deploy/update-18-thong-bao.sql
+run -f supabase/deploy/update-19-tu-host.sql; run -f supabase/deploy/update-19-tu-host.sql
 # các file test chạy nối tiếp trong cùng một phiên vì dùng chung dữ liệu
-cat supabase/tests/_fixtures.sql supabase/tests/rls_requests.test.sql supabase/tests/numbering.test.sql supabase/tests/approval.test.sql supabase/tests/admin.test.sql supabase/tests/attachments.test.sql supabase/tests/purchase_orders.test.sql supabase/tests/gate_passes.test.sql supabase/tests/permissions.test.sql supabase/tests/material_baselines.test.sql supabase/tests/permissions_002.test.sql supabase/tests/tracking_import.test.sql supabase/tests/contracts.test.sql supabase/tests/volume_dashboard.test.sql supabase/tests/notifications.test.sql | run -t
+cat supabase/tests/_fixtures.sql supabase/tests/rls_requests.test.sql supabase/tests/numbering.test.sql supabase/tests/approval.test.sql supabase/tests/admin.test.sql supabase/tests/attachments.test.sql supabase/tests/purchase_orders.test.sql supabase/tests/gate_passes.test.sql supabase/tests/permissions.test.sql supabase/tests/material_baselines.test.sql supabase/tests/permissions_002.test.sql supabase/tests/tracking_import.test.sql supabase/tests/contracts.test.sql supabase/tests/volume_dashboard.test.sql supabase/tests/notifications.test.sql supabase/tests/self_host.test.sql | run -t
 echo "Tất cả test SQL đạt"

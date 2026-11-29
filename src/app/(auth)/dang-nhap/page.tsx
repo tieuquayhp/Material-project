@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { signIn } from "@/lib/supabase/client";
 import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
 import { Alert, Button, Field, inputCls } from "@/components/ui";
@@ -17,9 +17,9 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const { error } = await supabaseBrowser().auth.signInWithPassword({ email, password });
+    const error = await signIn(email, password);
     setBusy(false);
-    if (error) return setError("Sai email hoặc mật khẩu");
+    if (error) return setError(error);
     router.replace("/tong-quan");
     router.refresh();
   }
