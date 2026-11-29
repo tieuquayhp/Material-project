@@ -2,7 +2,7 @@
 # Chạy trong container postgres:17-alpine (pg_dump 17 đọc được Supabase PG17), cùng mạng với DB NAS.
 # Không in bí mật ra log.
 set -eu
-strip() { v=$1; v=${v#\"}; v=${v%\"}; v=${v#\'}; v=${v%\'}; printf %s "$v"; }
+strip() { v=$(printf %s "$1" | tr -d '\r\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'); v=${v#\"}; v=${v%\"}; v=${v#\'}; v=${v%\'}; printf %s "$v"; }
 SRC=$(strip "${SRC_DB_URL:?thiếu SRC_DB_URL}")
 SURL=$(strip "${SUPABASE_URL:?thiếu SUPABASE_URL}"); SURL=${SURL%/}
 KEY=$(strip "${SUPABASE_SERVICE_KEY:?thiếu SUPABASE_SERVICE_KEY}")
@@ -63,18 +63,27 @@ urlpath() { # mã hoá từng đoạn, giữ dấu /
      if(c~/[A-Za-z0-9._~-]/)e=e c;else e=e sprintf("%%%02X",ord[c])}out=out (k>1?"/":"") e}printf "%s",out}'
 }
 AUTH="Authorization: Bearer $KEY"
-case "$KEY" in sb_secret_*) AUTH="X-No-Auth: 1";; esac
+case "$KEY" in
+  sb_secret_*) AUTH="X-No-Auth: 1"; echo "   Loại key: sb_secret (dài ${#KEY})";;
+  sb_publishable_*) echo "   CẢNH BÁO: đang dùng key publishable — cần Secret key / service_role";;
+  eyJ*) role=$(printf %s "$KEY" | cut -d. -f2 | tr '_-' '/+' | awk '{l=length($0)%4; if(l==2)$0=$0"=="; else if(l==3)$0=$0"="; print}' | base64 -d 2>/dev/null | sed -n 's/.*"role":"\([a-z_]*\)".*/\1/p')
+        echo "   Loại key: JWT, role=${role:-?} (dài ${#KEY})";;
+  *) echo "   CẢNH BÁO: không nhận ra định dạng key (dài ${#KEY})";;
+esac
+firsterr=1
 got=0; skip=0; bad=0; failn=0
 while IFS="$TAB" read -r b n size etag; do
   case "/$n/" in */../*|*/./*|*//*|*\\*) echo "  BỎ QUA đường dẫn lạ: $b/$n"; bad=$((bad + 1)); continue;; esac
   dest="/files/$b/$n"
   if [ -f "$dest" ] && [ -n "$size" ] && [ "$(stat -c %s "$dest")" = "$size" ]; then skip=$((skip + 1)); continue; fi
   mkdir -p "$(dirname "$dest")"
-  if curl -fsS --retry 3 -o "$dest.part" -H "apikey: $KEY" -H "$AUTH" \
-       "$SURL/storage/v1/object/authenticated/$b/$(urlpath "$n")"; then
+  code=$(curl -sS --retry 3 -o "$dest.part" -w '%{http_code}' -H "apikey: $KEY" -H "$AUTH" \
+       "$SURL/storage/v1/object/authenticated/$b/$(urlpath "$n")" || echo 000)
+  if [ "$code" = "200" ]; then
     mv "$dest.part" "$dest"; got=$((got + 1))
   else
-    rm -f "$dest.part"; echo "  KHÔNG TẢI ĐƯỢC: $b/$n"; failn=$((failn + 1))
+    if [ $firsterr = 1 ]; then echo "   Phản hồi lỗi đầu tiên (HTTP $code): $(head -c 300 "$dest.part" 2>/dev/null)"; firsterr=0; fi
+    rm -f "$dest.part"; echo "  KHÔNG TẢI ĐƯỢC ($code): $b/$n"; failn=$((failn + 1))
   fi
 done < /tmp/files.tsv
 log "   tải mới $got, đã có $skip, lỗi $failn, bỏ qua $bad"
