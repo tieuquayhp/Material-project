@@ -63,7 +63,11 @@ export type Perm =
   | "admin.users"
   | "admin.roles"
   | "admin.workflows"
-  | "admin.catalog";
+  | "admin.catalog"
+  | "contracts.view"
+  | "contracts.write"
+  | "tracking.import"
+  | "volume.view";
 
 const LEGACY: Record<string, Perm[]> = {
   viewer: ["requests.view", "po.view", "materials.view", "gate.view"],
@@ -86,7 +90,7 @@ export const canWriteFor = (me: Me | null, f: "requests" | "po" | "gate", compan
   can(me, `${f}.write`) && (allCompanies(me) || (!!companyId && me?.companyId === companyId));
 /** Có ít nhất một quyền quản trị */
 export const canAdmin = (me: Me | null) =>
-  isAdmin(me) || (["admin.users", "admin.roles", "admin.workflows", "admin.catalog"] as const).some((p) => can(me, p));
+  isAdmin(me) || (["admin.users", "admin.roles", "admin.workflows", "admin.catalog", "tracking.import"] as const).some((p) => can(me, p));
 
 export interface Catalog {
   companies: { id: string; code: string; name: string }[];

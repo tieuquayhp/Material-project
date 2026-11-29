@@ -1,0 +1,26 @@
+﻿ma_ncc,ten_ncc,thau_phu,so_dot,so_lan_cap_trong_dot,lan_cap_hang_luy_ke,so_pdn,ngay_pdn,ghi_chu
+AnNam,Cong ty TNHH Dau tu Thuong mai Dich vu An Nam,MT,2,1,1,,,Noi tiep tung dot co bao no (1 dot = +1 lan) - can doi chieu bia HSBN da ky
+AnNam,Cong ty TNHH Dau tu Thuong mai Dich vu An Nam,MT,3,1,2,,,Noi tiep tung dot co bao no (1 dot = +1 lan) - can doi chieu bia HSBN da ky
+AnNam,Cong ty TNHH Dau tu Thuong mai Dich vu An Nam,TV,2,1,1,,,Noi tiep tung dot co bao no (1 dot = +1 lan) - can doi chieu bia HSBN da ky
+GPSVN,Cong ty TNHH GPS Viet Nam,MT,4,1,1,21/BDMT,06/10/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+GPSVN,Cong ty TNHH GPS Viet Nam,TV,1,1,1,101/TV,21/08/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+GPSVN,Cong ty TNHH GPS Viet Nam,TV,3,1,2,115/TV; 119/TV,17/09/2026; 24/09/2026,Noi tiep: Dot 3 = lan 02 (bia HSBN Dot 3 cu ghi 03 - can sua); 2 PDN trong 1 dot van tinh 1 lan
+GPSVN,Cong ty TNHH GPS Viet Nam,TV,7,1,3,134/TV,27/10/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+GPSVN,Cong ty TNHH GPS Viet Nam,VD,1,1,1,85A/BDVD,21/08/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+GPSVN,Cong ty TNHH GPS Viet Nam,VD,2,1,2,89/BDVD,31/08/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+GPSVN,Cong ty TNHH GPS Viet Nam,VD,5,1,3,113/BDVD,13/10/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+GPSVN,Cong ty TNHH GPS Viet Nam,VD,6,1,4,118/BDVD; 119/BDVD,20/10/2026; 21/10/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,TV,1,1,1,31/TV,25/04/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,TV,2,1,2,31/TV,25/04/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,TV,5,1,3,104/TV,03/09/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,TV,7,1,4,131/TV,21/10/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,VD,1,1,1,35/BDVD,30/05/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,VD,2,1,2,35/BDVD,30/05/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,VD,3,1,3,71/BDVD,30/07/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,VD,4,1,4,,,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,VD,5,1,5,,,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,VD,6,1,6,,,Noi tiep tung dot co bao no (1 dot = +1 lan)
+VinaSteel,Cong ty TNHH TM DV VinaSteel,VD,7,1,7,120/BDVD; 121/BDVD,24/10/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)
+AnNam,Cong ty TNHH Dau tu Thuong mai Dich vu An Nam,MT,4,1,3,23/BĐMT,19/10/2026,HSBN MT Dot 4 (100% 3 vat tu: KOBE LB5218-4.0, KT421, Bao PP). Noi tiep Dot 3 (lan 2).
+AnNam,Cong ty TNHH Dau tu Thuong mai Dich vu An Nam,TV,4,1,2,132/BĐTV,25/10/2026,HSBN TV Dot 4 (Gach be tong 80x55x35 512 vien). Noi tiep Dot 2 (lan 1).
+VinaSteel,Cong ty TNHH TM DV VinaSteel,VD,8,1,8,124B/BDVD; 128/BDVD,09/11/2026; 13/11/2026,Noi tiep tung dot co bao no (1 dot = +1 lan)

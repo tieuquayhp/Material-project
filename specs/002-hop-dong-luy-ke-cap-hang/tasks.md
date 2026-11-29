@@ -19,19 +19,19 @@ an toàn `supabase/deploy/update-NN-*.sql` (dán vào SQL Editor), và được 
 
 ## Phase 1: Setup
 
-- [ ] T001 Tạo nhánh `002-hop-dong-luy-ke-cap-hang` từ `main` mới nhất; thêm `serverActions: { bodySizeLimit: "5mb" }` vào `next.config.ts` (research R7)
-- [ ] T002 [P] Tạo thư mục `src/lib/tracking/`, `tests/unit/tracking/fixtures/`, `src/components/tracking-import/`
-- [ ] T003 [P] Dựng fixture rút gọn từ dữ liệu thật (chỉ đọc `Long Phu/Du lieu luy ke`, không sửa file gốc) vào `tests/unit/tracking/fixtures/`: `tracking_bao_no_TV_v72.csv` (~20 dòng, 3 NCC), `tracking_bao_no_VD_v74.csv` (giữ 2 dòng trùng khoá và 1 dòng ngày trống), `tracking_bao_no_MT_v25.csv`, `tracking_lan_cap_hang_thau_phu_v26.csv`, `ncc_info_AnNam.json`, `ncc_info_VinaSteel.json`, `danh_muc_vat_tu_AnNam.json`, bản cũ `tracking_bao_no_TV_v70.csv`, file `x.bak_20261128`, và `Du lieu luy ke.zip` chứa tất cả
-- [ ] T004 [P] Thêm mã lỗi và chuỗi mới vào `src/lib/i18n/vi.ts`: `TRACKING_NO_FILES`, `TRACKING_BAD_COLUMNS`, `TRACKING_DUPLICATE_EVENT`, `TRACKING_STALE`, `TRACKING_UNMATCHED_SUPPLIER`, `CONTRACT_DUPLICATE_NO`, `CONTRACT_APPENDIX_PARENT`, `CONTRACT_SUPPLIER_MISMATCH` (contracts/server-actions.md)
+- [x] T001 Tạo nhánh `002-hop-dong-luy-ke-cap-hang` từ `main` mới nhất; thêm `serverActions: { bodySizeLimit: "5mb" }` vào `next.config.ts` (research R7)
+- [x] T002 [P] Tạo thư mục `src/lib/tracking/`, `tests/unit/tracking/fixtures/`, `src/components/tracking-import/`
+- [x] T003 [P] Dựng fixture rút gọn từ dữ liệu thật (chỉ đọc `Long Phu/Du lieu luy ke`, không sửa file gốc) vào `tests/unit/tracking/fixtures/`: `tracking_bao_no_TV_v72.csv` (~20 dòng, 3 NCC), `tracking_bao_no_VD_v74.csv` (giữ 2 dòng trùng khoá và 1 dòng ngày trống), `tracking_bao_no_MT_v25.csv`, `tracking_lan_cap_hang_thau_phu_v26.csv`, `ncc_info_AnNam.json`, `ncc_info_VinaSteel.json`, `danh_muc_vat_tu_AnNam.json`, bản cũ `tracking_bao_no_TV_v70.csv`, file `x.bak_20261128`, và `Du lieu luy ke.zip` chứa tất cả
+- [x] T004 [P] Thêm mã lỗi và chuỗi mới vào `src/lib/i18n/vi.ts`: `TRACKING_NO_FILES`, `TRACKING_BAD_COLUMNS`, `TRACKING_DUPLICATE_EVENT`, `TRACKING_STALE`, `TRACKING_UNMATCHED_SUPPLIER`, `CONTRACT_DUPLICATE_NO`, `CONTRACT_APPENDIX_PARENT`, `CONTRACT_SUPPLIER_MISMATCH` (contracts/server-actions.md)
 
 ---
 
 ## Phase 2: Foundational (chặn mọi user story)
 
-- [ ] T005 Viết test SQL `supabase/tests/permissions_002.test.sql`: 4 quyền mới có trong `app_permissions`; vai trò hệ thống được bổ sung đúng mà không ghi đè vai trò đã chỉnh; `app_settings.contract_expiring_days = 30`
-- [ ] T006 Migration `supabase/migrations/20261129000020_contracts.sql` — phần nền: thêm quyền `contracts.view`, `contracts.write`, `tracking.import`, `volume.view` (data-model.md §Quyền mới); bổ sung quyền cho `requester`/`approver`/`viewer` bằng `array(select distinct …)`, chỉ thêm; bảng `app_settings` (data-model.md `app_settings.key`, `app_settings.value`) với `contract_expiring_days = 30`
-- [ ] T007 [P] Mở rộng `src/lib/roles.ts` / chỗ ẩn hiện menu để nhận 4 quyền mới (dùng `can(me, …)` như `src/app/(app)/layout.tsx`)
-- [ ] T008 Đăng ký migration + test mới vào `supabase/tests/run.sh`; chạy `pnpm test:db` xanh
+- [x] T005 Viết test SQL `supabase/tests/permissions_002.test.sql`: 4 quyền mới có trong `app_permissions`; vai trò hệ thống được bổ sung đúng mà không ghi đè vai trò đã chỉnh; `app_settings.contract_expiring_days = 30`
+- [x] T006 Migration `supabase/migrations/20261129000020_contracts.sql` — phần nền: thêm quyền `contracts.view`, `contracts.write`, `tracking.import`, `volume.view` (data-model.md §Quyền mới); bổ sung quyền cho `requester`/`approver`/`viewer` bằng `array(select distinct …)`, chỉ thêm; bảng `app_settings` (data-model.md `app_settings.key`, `app_settings.value`) với `contract_expiring_days = 30`
+- [x] T007 [P] Mở rộng `src/lib/roles.ts` / chỗ ẩn hiện menu để nhận 4 quyền mới (dùng `can(me, …)` như `src/app/(app)/layout.tsx`)
+- [x] T008 Đăng ký migration + test mới vào `supabase/tests/run.sh`; chạy `pnpm test:db` xanh
 
 **Checkpoint**: quyền và cài đặt sẵn sàng, các story bắt đầu được.
 
@@ -44,33 +44,33 @@ an toàn `supabase/deploy/update-NN-*.sql` (dán vào SQL Editor), và được 
 
 ### Tests cho US1 (viết trước)
 
-- [ ] T009 [P] [US1] Unit `tests/unit/tracking/csv.test.ts`: BOM, ô có dấu phẩy/ngoặc kép/xuống dòng, `""`, dòng trống cuối file (research R2)
-- [ ] T010 [P] [US1] Unit `tests/unit/tracking/versions.test.ts`: nhận diện 5 loại theo regex (contracts/tracking-import.md §1), chọn `_vNN` lớn nhất (TV v72 thắng v70, không hậu tố = v1), bỏ `.bak_*`, `_luu_tru/`, `_to_delete/`, `rebuild_*/`, `tracking_luy_ke_*`; chỉ xét trong `Du lieu luy ke/` nếu có
-- [ ] T011 [P] [US1] Unit `tests/unit/tracking/build-payload.test.ts`: fixture → `TrackingPayload`; thiếu cột bắt buộc → `TRACKING_BAD_COLUMNS` nêu tên file + cột; ngày `dd/mm/yyyy`/ISO/trống; `occurrence` = 1, 2 cho 2 dòng trùng ở VĐ (research R3); cảnh báo ngày trống và N nhảy số
-- [ ] T012 [P] [US1] Test SQL `supabase/tests/tracking_import.test.sql`: stage → đếm new; apply → bảng thật đúng số dòng; apply lại payload y hệt → toàn bộ unchanged; bỏ 1 lần cấp → `removed`, xuất hiện lại → `active`; công ty không có trong payload giữ nguyên; trùng khoá lần cấp → `TRACKING_DUPLICATE_EVENT`; lỗi giữa chừng → bảng thật không đổi, `status = failed`; dựng lại `material_baselines` đúng `qty`/`amount`/`to_round`/`as_of`/`source` (research R4); người không có `tracking.import` → `NOT_ALLOWED`; RLS đọc theo `volume.view` + phạm vi công ty
+- [x] T009 [P] [US1] Unit `tests/unit/tracking/csv.test.ts`: BOM, ô có dấu phẩy/ngoặc kép/xuống dòng, `""`, dòng trống cuối file (research R2)
+- [x] T010 [P] [US1] Unit `tests/unit/tracking/versions.test.ts`: nhận diện 5 loại theo regex (contracts/tracking-import.md §1), chọn `_vNN` lớn nhất (TV v72 thắng v70, không hậu tố = v1), bỏ `.bak_*`, `_luu_tru/`, `_to_delete/`, `rebuild_*/`, `tracking_luy_ke_*`; chỉ xét trong `Du lieu luy ke/` nếu có
+- [x] T011 [P] [US1] Unit `tests/unit/tracking/build-payload.test.ts`: fixture → `TrackingPayload`; thiếu cột bắt buộc → `TRACKING_BAD_COLUMNS` nêu tên file + cột; ngày `dd/mm/yyyy`/ISO/trống; `occurrence` = 1, 2 cho 2 dòng trùng ở VĐ (research R3); cảnh báo ngày trống và N nhảy số
+- [x] T012 [P] [US1] Test SQL `supabase/tests/tracking_import.test.sql`: stage → đếm new; apply → bảng thật đúng số dòng; apply lại payload y hệt → toàn bộ unchanged; bỏ 1 lần cấp → `removed`, xuất hiện lại → `active`; công ty không có trong payload giữ nguyên; trùng khoá lần cấp → `TRACKING_DUPLICATE_EVENT`; lỗi giữa chừng → bảng thật không đổi, `status = failed`; dựng lại `material_baselines` đúng `qty`/`amount`/`to_round`/`as_of`/`source` (research R4); người không có `tracking.import` → `NOT_ALLOWED`; RLS đọc theo `volume.view` + phạm vi công ty
 
 ### Implementation cho US1
 
-- [ ] T013 [P] [US1] `src/lib/tracking/types.ts` + `schema.ts`: kiểu `TrackingPayload`, `TrackingPreview` và schema zod theo contracts/tracking-import.md §2–3; khai báo cột từng loại file một chỗ (constitution IV)
-- [ ] T014 [P] [US1] `src/lib/tracking/csv.ts`: parser RFC 4180 (làm T009 xanh)
-- [ ] T015 [P] [US1] `src/lib/tracking/versions.ts`: phân loại file + chọn phiên bản (làm T010 xanh)
-- [ ] T016 [US1] `src/lib/tracking/build-payload.ts`: đọc zip bằng `jszip` hoặc danh sách `File`, chuẩn hoá số/ngày, gán `occurrence`, gom cảnh báo (làm T011 xanh; phụ thuộc T013–T015)
-- [ ] T017 [US1] Migration `supabase/migrations/20261129000021_tracking_import.sql` — bảng:
+- [x] T013 [P] [US1] `src/lib/tracking/types.ts` + `schema.ts`: kiểu `TrackingPayload`, `TrackingPreview` và schema zod theo contracts/tracking-import.md §2–3; khai báo cột từng loại file một chỗ (constitution IV)
+- [x] T014 [P] [US1] `src/lib/tracking/csv.ts`: parser RFC 4180 (làm T009 xanh)
+- [x] T015 [P] [US1] `src/lib/tracking/versions.ts`: phân loại file + chọn phiên bản (làm T010 xanh)
+- [x] T016 [US1] `src/lib/tracking/build-payload.ts`: đọc zip bằng `jszip` hoặc danh sách `File`, chuẩn hoá số/ngày, gán `occurrence`, gom cảnh báo (làm T011 xanh; phụ thuộc T013–T015)
+- [x] T017 [US1] Migration `supabase/migrations/20261129000021_tracking_import.sql` — bảng:
   `tracking_imports` (data-model.md `tracking_imports.status` ∈ staged/applied/discarded/failed, `tracking_imports.versions`, `tracking_imports.summary`, `tracking_imports.storage_path`);
   `tracking_debit_lines` (data-model.md `tracking_debit_lines.company_id`, `.round_no`, `.ma_ncc`, `.name_key` generated `vn_fold(item_name)`, `.occurrence`, `.state` ∈ active/removed, UNIQUE `(company_id, round_no, ma_ncc, name_key, occurrence)`);
   `tracking_supply_events` (data-model.md `tracking_supply_events.seq_cum`, `.needs_check`, `.state`, UNIQUE `(company_id, ma_ncc, seq_cum)`);
   `tracking_supplier_map` (data-model.md `tracking_supplier_map.ma_ncc` PK), `tracking_material_map` (data-model.md `tracking_material_map.(ma_ncc, name_key)` PK), `tracking_catalog_aliases` (data-model.md `tracking_catalog_aliases.(ma_ncc, alias_key)` PK);
   3 bảng staging; RLS đọc theo `has_perm('volume.view')` + `auth_company()`/`auth_sees_all()`
-- [ ] T018 [US1] Cùng migration: hàm `tracking_import_stage(p jsonb)` (validate, ghi staging, ghép NCC/vật tư theo research R6, lấy ĐVT theo R5, tính new/changed/unchanged/removed, cảnh báo `needs_check`, trả `TrackingPreview`); `tracking_map_suppliers`, `tracking_map_materials`, `tracking_import_discard`; dọn staging quá 24 giờ
-- [ ] T019 [US1] Cùng migration: hàm `tracking_import_apply(import_id, p jsonb)`: một transaction, upsert theo khoá, đánh dấu `removed` chỉ cho công ty có mặt (contracts/tracking-import.md §4), cập nhật `last_import_id`, dựng lại `material_baselines` (research R4), áp dụng lựa chọn `ncc_info` (chỉ điền trường trống của `suppliers`; tạo hợp đồng để ở T030 khi US2 có), ghi `summary`; lỗi → `failed` (làm T012 xanh)
-- [ ] T020 [US1] Bucket riêng tư `tracking-imports` + policy (chỉ người có `tracking.import` ghi/đọc) trong cùng migration
-- [ ] T021 [US1] `supabase/deploy/update-15-nap-tracking.sql` (bản chạy lại an toàn của T017–T020) + thêm vào `run.sh` (chạy 2 lần)
-- [ ] T022 [US1] `src/lib/actions/tracking.ts`: `previewTrackingImport`, `confirmSupplierMap`, `confirmMaterialMap`, `applyTrackingImport`, `discardTrackingImport`, `getTrackingImportFile` theo contracts/server-actions.md; validate zod; kiểm tra `tracking.import`
-- [ ] T023 [US1] `src/components/tracking-import/dropzone.tsx`: chọn `.zip` hoặc nhiều file, gọi `build-payload` ở trình duyệt, tải file gốc lên bucket `tracking-imports`, hiện tiến trình
-- [ ] T024 [US1] `src/components/tracking-import/preview.tsx`: phiên bản đã chọn, bảng đếm theo loại, cảnh báo, lỗi chặn; chỉnh được ở 360px không cuộn ngang
-- [ ] T025 [US1] `src/components/tracking-import/mapping-editor.tsx`: ghép mã NCC chưa khớp (gợi ý sẵn), ghép tên vật tư (tìm kiếm danh mục); khối `ncc_info` với ô chọn điền trường + hiện `ghi_chu`
-- [ ] T026 [US1] Trang `src/app/(app)/quan-tri/nap-tracking/page.tsx` + mục "Nạp tracking" trong tab Quản trị: tải lên → xem trước → xác nhận/huỷ → kết quả; danh sách các lần nạp (người, thời điểm, phiên bản, số dòng) và tải lại file gốc (FR-007)
-- [ ] T027 [US1] Trang chi tiết NCC `src/app/(app)/nha-cung-cap/[id]/page.tsx`: thêm mục "Lần cấp hàng" theo công ty (lần thứ N, đợt, ngày, vật tư, khối lượng, cờ cần kiểm tra) và lũy kế từng vật tư
+- [x] T018 [US1] Cùng migration: hàm `tracking_import_stage(p jsonb)` (validate, ghi staging, ghép NCC/vật tư theo research R6, lấy ĐVT theo R5, tính new/changed/unchanged/removed, cảnh báo `needs_check`, trả `TrackingPreview`); `tracking_map_suppliers`, `tracking_map_materials`, `tracking_import_discard`; dọn staging quá 24 giờ
+- [x] T019 [US1] Cùng migration: hàm `tracking_import_apply(import_id, p jsonb)`: một transaction, upsert theo khoá, đánh dấu `removed` chỉ cho công ty có mặt (contracts/tracking-import.md §4), cập nhật `last_import_id`, dựng lại `material_baselines` (research R4), áp dụng lựa chọn `ncc_info` (chỉ điền trường trống của `suppliers`; tạo hợp đồng để ở T030 khi US2 có), ghi `summary`; lỗi → `failed` (làm T012 xanh)
+- [x] T020 [US1] Bucket riêng tư `tracking-imports` + policy (chỉ người có `tracking.import` ghi/đọc) trong cùng migration
+- [x] T021 [US1] `supabase/deploy/update-15-nap-tracking.sql` (bản chạy lại an toàn của T017–T020) + thêm vào `run.sh` (chạy 2 lần)
+- [x] T022 [US1] `src/lib/actions/tracking.ts`: `previewTrackingImport`, `confirmSupplierMap`, `confirmMaterialMap`, `applyTrackingImport`, `discardTrackingImport`, `getTrackingImportFile` theo contracts/server-actions.md; validate zod; kiểm tra `tracking.import`
+- [x] T023 [US1] `src/components/tracking-import/dropzone.tsx`: chọn `.zip` hoặc nhiều file, gọi `build-payload` ở trình duyệt, tải file gốc lên bucket `tracking-imports`, hiện tiến trình
+- [x] T024 [US1] `src/components/tracking-import/preview.tsx`: phiên bản đã chọn, bảng đếm theo loại, cảnh báo, lỗi chặn; chỉnh được ở 360px không cuộn ngang
+- [x] T025 [US1] `src/components/tracking-import/mapping-editor.tsx`: ghép mã NCC chưa khớp (gợi ý sẵn), ghép tên vật tư (tìm kiếm danh mục); khối `ncc_info` với ô chọn điền trường + hiện `ghi_chu`
+- [x] T026 [US1] Trang `src/app/(app)/quan-tri/nap-tracking/page.tsx` + mục "Nạp tracking" trong tab Quản trị: tải lên → xem trước → xác nhận/huỷ → kết quả; danh sách các lần nạp (người, thời điểm, phiên bản, số dòng) và tải lại file gốc (FR-007)
+- [x] T027 [US1] Trang chi tiết NCC `src/app/(app)/nha-cung-cap/[id]/page.tsx`: thêm mục "Lần cấp hàng" theo công ty (lần thứ N, đợt, ngày, vật tư, khối lượng, cờ cần kiểm tra) và lũy kế từng vật tư
 
 **Checkpoint**: US1 chạy độc lập; cột lũy kế trên phiếu đề nghị dùng số liệu tracking (quickstart #8).
 

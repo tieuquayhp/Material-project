@@ -1,0 +1,188 @@
+{
+  "_ghi_chu": "Danh muc vat tu chuan cho NCC nay. Moi khi lap HSTT dot moi, ten vat tu PHAI khop 'ten_chuan' o day (hoac 1 trong 'alias').",
+  "nguon_backfill": "Do bao ho - An Nam/Dot 1 va Dot 2, sheet 'Giá trị'",
+  "cap_nhat_lan_cuoi": "2026-10-29",
+  "vat_tu": [
+    {
+      "ten_chuan": "Giầy bảo hộ lao động BH08-2",
+      "dvt": "Đôi",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Mũ BHLĐ Thủy Dương N20",
+      "dvt": "Cái",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Áo phản quang",
+      "dvt": "Cái",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Kính BHLĐ EV105 trắng",
+      "dvt": "Cái",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Mũ BHLĐ (SENDA VN L2)",
+      "dvt": "Cái",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Giày bảo hộ lao động",
+      "dvt": "Đôi",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Kính BHLĐ Y2221",
+      "dvt": "Cái",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Dây cẩu bạt 3T6M",
+      "dvt": "Sợi",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Dây cẩu bạt 3 tấn x 4 mét",
+      "dvt": "Sợi",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Dây cẩu bạt 3T3M",
+      "dvt": "Sợi",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Dây cẩu bạt 3T5M",
+      "dvt": "Sợi",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Dây phản quang 5cm",
+      "dvt": "Cuộn",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Màng cuộn nilon PE",
+      "dvt": "Kg",
+      "alias": [
+        "Màng nilon PE"
+      ]
+    },
+    {
+      "ten_chuan": "Dây đai nâng hạ hàng hóa loại 5T dài 6m",
+      "dvt": "Chiếc",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Găng tay tráng phủ cao su",
+      "dvt": "Đôi",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Ủng BHLĐ",
+      "dvt": "Đôi",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Dây toàn thân Kukje màu nâu K051-33",
+      "dvt": "Cái",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Dây chống sốc 2 móc nhôm Kukje tĩnh điện màu đỏ",
+      "dvt": "Cái",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Bình chữa cháy bột ABC Dophin DPA-ABC4",
+      "dvt": "Bình",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Que hàn Kim Tín KT-6013 E6013-3.2mm",
+      "dvt": "Kg",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Que hàn Kim Tín KT-6013 E6013-4.0mm",
+      "dvt": "Kg",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Đinh vít sàn gỗ răng thưa",
+      "dvt": "Kg",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Đinh CNST45",
+      "dvt": "Hộp",
+      "alias": [
+        "Đinh CN ST45"
+      ]
+    },
+    {
+      "ten_chuan": "Đá cắt 107.1,2.16 xanh",
+      "dvt": "Viên",
+      "alias": []
+    },
+    {
+      "ten_chuan": "POLISHING ACCESSORY - Dĩa Xoàn KC vàng rãnh HP 100 ( ACT - Thép Không Gỉ ) Mới 100%.",
+      "dvt": "Cái",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Lưỡi cưa gỗ 110x20mm T30 - 2608644315",
+      "dvt": "Cái",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Gạch bê tông viên 80x55x35mm ( Con kê bê tông NLSG 75W)",
+      "dvt": "Viên",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Gạch bê tông viên 45x55x26mm (Con kê bê tông NLSG 35/40/45/50)",
+      "dvt": "Viên",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Que hàn KOBE LB5218 - 4.0",
+      "dvt": "Kg",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Màng công trình phú phát 4m",
+      "dvt": "Cuộn",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Găng tay hàn",
+      "dvt": "Đôi",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Gạch bê tông viên 65x50x33mm (Con kê bê tông NLSG 45/55/60)",
+      "dvt": "Viên",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Đèn pin",
+      "dvt": "Cái",
+      "alias": [
+        "Đèn pin "
+      ]
+    },
+    {
+      "ten_chuan": "Que hàn sắt Kim Tín KT421 D2.5 20kg/thùng",
+      "dvt": "Kg",
+      "alias": []
+    },
+    {
+      "ten_chuan": "Bao PP",
+      "dvt": "Cái",
+      "alias": []
+    }
+  ]
+}
