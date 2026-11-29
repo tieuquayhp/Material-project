@@ -1,0 +1,83 @@
+# Stack kiểm thử E2E riêng trên NAS: DB tạm (tmpfs), PostgREST, app build từ nhánh, Playwright.
+# Không mở cổng, không qua tunnel, không đụng DB/file thật. Bí mật dưới đây chỉ là giá trị thử.
+name: material-e2e
+
+x-secrets: &secrets
+  JWT_SECRET: e2e-only-jwt-secret-0123456789abcdef0123456789abcdef
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: material
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: e2e-postgres
+      AUTHENTICATOR_PASSWORD: e2e-authenticator
+      TZ: Asia/Ho_Chi_Minh
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ../initdb/10-schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ../initdb/20-authenticator.sh:/docker-entrypoint-initdb.d/20-authenticator.sh:ro
+      - ./30-e2e-seed.sql:/docker-entrypoint-initdb.d/30-e2e-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d material"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  rest:
+    image: postgrest/postgrest:v12.2.12
+    environment:
+      PGRST_DB_URI: postgres://authenticator:e2e-authenticator@db:5432/material
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: e2e-only-jwt-secret-0123456789abcdef0123456789abcdef
+      PGRST_JWT_AUD: authenticated
+      PGRST_DB_MAX_ROWS: "5000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  material:
+    build:
+      context: ../../..
+      dockerfile: deploy/nas/Dockerfile
+    image: material-project:e2e
+    environment:
+      <<: *secrets
+      POSTGREST_URL: http://rest:3000
+      FILES_DIR: /data/files
+      ATTACHMENT_MAX_MB: "20"
+      TZ: Asia/Ho_Chi_Minh
+    tmpfs:
+      - /data/files
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      - rest
+
+  runner:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    working_dir: /w
+    environment:
+      BASE_URL: http://material:3000
+      E2E_REPORT: /out/e2e.json
+      CI: "1"
+    volumes:
+      - ../../../tests/e2e:/src/tests/e2e:ro
+      - ../../../playwright.config.ts:/src/playwright.config.ts:ro
+      - ./out:/out
+    command:
+      - bash
+      - -lc
+      - >-
+        mkdir -p /w && cp -r /src/. /w/ && cd /w &&
+        npm init -y >/dev/null && npm i --no-audit --no-fund @playwright/test@1.65.1 >/dev/null &&
+        npx playwright test --output /out/artifacts
+    depends_on:
+      material:
+        condition: service_healthy
