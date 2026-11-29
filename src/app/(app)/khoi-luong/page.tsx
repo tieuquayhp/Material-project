@@ -73,10 +73,10 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
           const body = (
             <>
               <span className="text-xs font-semibold text-[var(--muted)]">{k}</span>
-              <span className={cx("num text-2xl font-bold tracking-tight", co === "over" && Number(v) > 0 && "text-red-600")}>{v}</span>
+              <span className={cx("num break-all text-xl font-bold tracking-tight sm:text-2xl", co === "over" && Number(v) > 0 && "text-red-600")}>{v}</span>
             </>
           );
-          const cls = "flex flex-col gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4";
+          const cls = "flex min-w-0 flex-col gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4";
           return co ? (
             <Link key={k} href={link({ co, page: "" })} className={cx(cls, "hover:border-[var(--accent)]")}>
               {body}
