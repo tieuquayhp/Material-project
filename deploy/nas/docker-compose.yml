@@ -11,6 +11,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: material
+      # sắp xếp chữ tiếng Việt như Supabase (ICU); bản Alpine không có locale libc
+      POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=en-US --locale=C"
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?thiếu POSTGRES_PASSWORD}
       AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD:?thiếu AUTHENTICATOR_PASSWORD}
