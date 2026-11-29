@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/api/**": ["./templates/excel/**", "./templates/word/**", "./assets/**"] },
   // pdfmake/pdfkit đọc font từ đĩa, không đóng gói qua webpack
   serverExternalPackages: ["pdfmake"],
+  // xem trước nạp tracking gửi payload JSON vài MB (file gốc tải thẳng lên Storage)
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
 };
 
 export default nextConfig;

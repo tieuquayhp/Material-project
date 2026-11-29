@@ -1,0 +1,19 @@
+{
+  "ten_day_du": "Công ty TNHH Đầu tư Thương mại Dịch vụ An Nam",
+  "dia_chi": "Địa chỉ thử nghiệm",
+  "dai_dien": {
+    "ho_ten": "Ông Nguyễn Văn A",
+    "chuc_vu": "Phó Giám đốc"
+  },
+  "hop_dong": {
+    "so": "01.2026/HĐNT/THU-AN",
+    "ngay_ky": "2026-07-07"
+  },
+  "mst": null,
+  "tai_khoan_ngan_hang": null,
+  "hang_muc": "Cung cấp đồ bảo hộ và vật tư tiêu hao",
+  "vat": 0.08,
+  "phan_bo_mac_dinh": null,
+  "loai_dntt": null,
+  "ghi_chu": "Sheet 'Bìa' của HSTT Đợt 2 ghi ngày ký hợp đồng là 15/07/2026, KHÁC với 07/07/2026 ghi thống nhất ở các sheet 'Giá trị'/'Khối lượng'/'Báo giá' (cả Đợt 1 lẫn Đợt 2). Đã lấy 07/07/2026 làm chuẩn theo đa số - CẦN người dùng xác nhận lại ngày ký đúng."
+}

@@ -10,6 +10,7 @@ import { SUPPLIER_SELECT, SupplierFields, type SupplierRow } from "@/components/
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { OfferEditor } from "@/components/offer-editor";
 import { PoStatusBadge } from "@/components/po-status";
+import { SupplierSupply } from "@/components/supplier-supply";
 import { Card, LinkButton, PageHeader, SectionTitle } from "@/components/ui";
 
 export const metadata = { title: "Nhà cung cấp" };
@@ -168,6 +169,8 @@ export default async function SupplierDetailPage({ params }: { params: Promise<{
           />
         </Card>
       </div>
+
+      {can(me, "volume.view") && <SupplierSupply supplierId={s.id} />}
 
       {admin && (
         <Card>

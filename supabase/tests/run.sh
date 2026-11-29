@@ -25,6 +25,7 @@ run -c "do \$\$ begin assert (select count(*) from public.delivery_options) = 2,
 run -f supabase/deploy/update-12-phan-quyen.sql && run -f supabase/deploy/update-12-phan-quyen.sql
 run -f supabase/deploy/update-13-quyen-noi-giao.sql && run -f supabase/deploy/update-13-quyen-noi-giao.sql
 run -f supabase/deploy/update-14-luy-ke-vat-tu.sql && run -f supabase/deploy/update-14-luy-ke-vat-tu.sql
+run -f supabase/deploy/update-15-nap-tracking.sql && run -f supabase/deploy/update-15-nap-tracking.sql
 # các file test chạy nối tiếp trong cùng một phiên vì dùng chung dữ liệu
-cat supabase/tests/_fixtures.sql supabase/tests/rls_requests.test.sql supabase/tests/numbering.test.sql supabase/tests/approval.test.sql supabase/tests/admin.test.sql supabase/tests/attachments.test.sql supabase/tests/purchase_orders.test.sql supabase/tests/gate_passes.test.sql supabase/tests/permissions.test.sql supabase/tests/material_baselines.test.sql | run -t
+cat supabase/tests/_fixtures.sql supabase/tests/rls_requests.test.sql supabase/tests/numbering.test.sql supabase/tests/approval.test.sql supabase/tests/admin.test.sql supabase/tests/attachments.test.sql supabase/tests/purchase_orders.test.sql supabase/tests/gate_passes.test.sql supabase/tests/permissions.test.sql supabase/tests/material_baselines.test.sql supabase/tests/permissions_002.test.sql supabase/tests/tracking_import.test.sql | run -t
 echo "Tất cả test SQL đạt"
