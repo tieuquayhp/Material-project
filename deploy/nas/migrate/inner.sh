@@ -96,7 +96,7 @@ log "5/6 Đối soát"
   mism=0
   for t in $(psql "$DST" -Atqc "select tablename from pg_tables where schemaname = 'public' order by 1"); do
     q="set timezone = 'UTC'; set datestyle = 'ISO, YMD'; set extra_float_digits = 1;
-       select count(*) || ' ' || coalesce(md5(string_agg(x::text, E'\n' order by x::text)), '-') from public.\"$t\" x"
+       select count(*) || ' ' || coalesce(md5(string_agg(x::text, E'\n' order by x::text collate \"C\")), '-') from public.\"$t\" x"
     s=$(psql "$SRC" -Atq -c "$q" | tail -n1); d=$(psql "$DST" -Atq -c "$q" | tail -n1)
     sc=${s%% *}; dc=${d%% *}
     if [ "$s" = "$d" ]; then st="khớp"; else st="LỆCH"; mism=$((mism + 1)); fi
