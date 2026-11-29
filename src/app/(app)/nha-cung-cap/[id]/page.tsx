@@ -11,7 +11,8 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { OfferEditor } from "@/components/offer-editor";
 import { PoStatusBadge } from "@/components/po-status";
 import { SupplierSupply } from "@/components/supplier-supply";
-import { Card, LinkButton, PageHeader, SectionTitle } from "@/components/ui";
+import { Card, LinkButton, PageHeader, SectionTitle, StatusBadge, rowLinkCls } from "@/components/ui";
+import { KIND_LABEL, STATUS_LABEL, type ContractKind, type ContractStatus } from "@/lib/contracts";
 
 export const metadata = { title: "Nhà cung cấp" };
 
@@ -51,6 +52,12 @@ export default async function SupplierDetailPage({ params }: { params: Promise<{
   ]);
   if (!data) notFound();
   const s = data as unknown as SupplierRow;
+  // hợp đồng của NCC (thay cho ô "Số hợp đồng nguyên tắc" cũ khi người dùng xem được hợp đồng)
+  const showContracts = can(me, "contracts.view");
+  const cRes = showContracts
+    ? await sb.from("supplier_contracts_v").select("id, contract_no, kind, status, valid_to").eq("supplier_id", id).order("signed_date", { ascending: false, nullsFirst: false })
+    : null;
+  const contracts = cRes && !cRes.error ? ((cRes.data ?? []) as unknown as { id: string; contract_no: string; kind: ContractKind; status: ContractStatus; valid_to: string | null }[]) : null;
   const admin = can(me, "materials.write");
   const orders = (pos ?? []) as unknown as Po[];
   const rows = ((offers ?? []) as unknown as Offer[])
@@ -68,7 +75,7 @@ export default async function SupplierDetailPage({ params }: { params: Promise<{
   const info: [string, string][] = [
     ["Mã", s.code ?? ""],
     ["Mã số thuế", s.tax_code ?? ""],
-    ["Số hợp đồng nguyên tắc", s.contract_no],
+    ["Số hợp đồng nguyên tắc", contracts ? "" : s.contract_no],
     ["Người liên hệ", s.contact_name],
     ["Điện thoại", s.phone],
     ["Email", s.email],
@@ -125,6 +132,33 @@ export default async function SupplierDetailPage({ params }: { params: Promise<{
               <p className="text-sm text-[var(--muted)]">Chưa có thông tin liên hệ.</p>
             )}
           </Card>
+          {contracts && (
+            <Card>
+              <SectionTitle aside={can(me, "contracts.write") ? <Link className="text-[var(--link)]" href={`/hop-dong/moi?ncc=${s.id}`}>Thêm</Link> : undefined}>
+                Hợp đồng
+              </SectionTitle>
+              {contracts.length === 0 ? (
+                <p className="text-sm text-[var(--muted)]">{s.contract_no ? `Chưa tạo hợp đồng (số HĐNT ghi ở NCC: ${s.contract_no}).` : "Chưa có hợp đồng."}</p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {contracts.map((c) => (
+                    <li key={c.id}>
+                      <Link href={`/hop-dong/${c.id}`} className={rowLinkCls}>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="num truncate font-semibold">{c.contract_no}</span>
+                          <span className="text-xs text-[var(--muted)]">
+                            {KIND_LABEL[c.kind]}
+                            {c.valid_to ? ` · đến ${formatDate(c.valid_to)}` : ""}
+                          </span>
+                        </span>
+                        <StatusBadge status={c.status} label={STATUS_LABEL[c.status]} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
           <Card flush>
             <div className="border-b border-[var(--line)] px-4 py-3">
               <h2 className="text-base font-semibold">Đơn đặt hàng gần đây</h2>

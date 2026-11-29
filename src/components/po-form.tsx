@@ -2,6 +2,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { savePurchaseOrder } from "@/lib/actions/purchase-orders";
+import { linkPurchaseOrder } from "@/lib/actions/contracts";
 import { formatNumber } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import { Alert, Button, Card, Field, SectionTitle, inputCls } from "@/components/ui";
@@ -23,6 +24,9 @@ export function PoForm(p: {
   offers: Record<string, string[]>;
   /** "supplierId:materialId" → đơn giá trong bảng giá NCC */
   prices: Record<string, number>;
+  /** hợp đồng chọn được (chỉ truyền khi người dùng xem được hợp đồng); lọc theo NCC và công ty của đơn */
+  contracts?: { id: string; contract_no: string; supplier_id: string; label: string; company_ids: string[] }[];
+  initialContractId?: string;
 }) {
   const router = useRouter();
   const [v, setV] = useState<PoFormValues>(p.initial);
@@ -30,6 +34,13 @@ export function PoForm(p: {
     p.initial.lines.length ? p.initial.lines : [emptyLine()],
   );
   const [overOk, setOverOk] = useState(false);
+  const [contractId, setContractId] = useState(p.initialContractId ?? "");
+  const orderCompany = p.request ? null : v.companyId;
+  const contractChoices = (p.contracts ?? []).filter(
+    (c) =>
+      c.supplier_id === v.supplierId &&
+      (!orderCompany || !c.company_ids.length || c.company_ids.includes(orderCompany) || c.id === p.initialContractId),
+  );
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();
 
@@ -149,6 +160,16 @@ export function PoForm(p: {
         })),
       });
       if (!res.ok) return setErr(res.message);
+      // gắn hợp đồng sau khi lưu đơn (hợp đồng phải cùng NCC, kiểm lại ở CSDL)
+      const cid = contractChoices.some((c) => c.id === contractId) ? contractId : "";
+      if (p.contracts && cid !== (p.initialContractId ?? "")) {
+        const link = await linkPurchaseOrder(res.data.id, cid || null);
+        if (!link.ok) {
+          setErr(`Đã lưu đơn nhưng chưa gắn được hợp đồng: ${link.message}`);
+          if (!p.id) router.push(`/don-dat-hang/${res.data.id}/sua`);
+          return;
+        }
+      }
       router.push(`/don-dat-hang/${res.data.id}`);
       router.refresh();
     });
@@ -221,6 +242,22 @@ export function PoForm(p: {
               ))}
             </select>
           </Field>
+          {p.contracts && (
+            <Field
+              label="Hợp đồng"
+              className="sm:col-span-2"
+              hint={v.supplierId && !contractChoices.length ? "NCC này chưa có hợp đồng còn dùng được" : undefined}
+            >
+              <select value={contractId} onChange={(e) => setContractId(e.target.value)} className={inputCls}>
+                <option value="">Không gắn hợp đồng</option>
+                {contractChoices.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label="Ghi chú" className="sm:col-span-2">
             <input
               value={v.note}

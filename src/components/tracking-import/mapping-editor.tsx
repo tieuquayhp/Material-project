@@ -54,6 +54,8 @@ export function MappingEditor({
   busy,
   fill,
   onFill,
+  makeContract,
+  onMakeContract,
   onMapSuppliers,
   onMapMaterials,
 }: {
@@ -63,6 +65,8 @@ export function MappingEditor({
   busy: boolean;
   fill: Record<string, string[]>;
   onFill: (maNcc: string, fields: string[]) => void;
+  makeContract: Record<string, boolean>;
+  onMakeContract: (maNcc: string, on: boolean) => void;
   onMapSuppliers: (items: { maNcc: string; supplierId: string }[]) => void;
   onMapMaterials: (items: { maNcc: string; itemName: string; materialId: string }[]) => void;
 }) {
@@ -233,6 +237,24 @@ export function MappingEditor({
                     </label>
                   ))
                 )}
+                {n.createContract &&
+                  (n.createContract.exists ? (
+                    <p className="text-xs text-[var(--muted)]">Hợp đồng {n.createContract.contractNo} đã có trong mục Hợp đồng.</p>
+                  ) : (
+                    <label className="flex min-h-10 items-start gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="mt-1 size-4 shrink-0"
+                        checked={!!makeContract[n.maNcc]}
+                        onChange={(e) => onMakeContract(n.maNcc, e.target.checked)}
+                      />
+                      <span className="min-w-0 break-words">
+                        Tạo hợp đồng nguyên tắc <span className="num font-semibold">{n.createContract.contractNo}</span>
+                        {n.createContract.signedDate ? ` (ký ${n.createContract.signedDate.split("-").reverse().join("/")})` : ""}
+                        <span className="text-[var(--muted)]"> — áp dụng cho các công ty có số liệu của NCC này, chưa có danh mục vật tư</span>
+                      </span>
+                    </label>
+                  ))}
                 {n.note && (
                   <p className="rounded-md bg-amber-500/10 px-2 py-1 text-xs break-words text-amber-900 dark:text-amber-300">
                     Ghi chú trong file: {n.note}

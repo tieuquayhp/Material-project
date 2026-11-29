@@ -128,7 +128,8 @@ export type TrackingPreview = {
     supplierId: string | null;
     fillFields: string[];
     values: Partial<Record<"address" | "tax_code" | "contact_name" | "contract_no" | "contract_signed_date" | "full_name", string | null>>;
-    createContract: string | null;
+    /** gợi ý tạo hợp đồng nguyên tắc từ ncc_info (null khi chưa ghép NCC hoặc file không có số hợp đồng) */
+    createContract: { contractNo: string; signedDate: string | null; exists: boolean } | null;
     note: string | null;
   }[];
   alerts: {

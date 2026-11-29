@@ -22,6 +22,12 @@ export default async function PoDetailPage({ params }: { params: Promise<{ id: s
   ]);
   if (!data) notFound();
   const o = data as unknown as PoRow;
+  // hợp đồng gắn với đơn (bỏ qua nếu CSDL chưa có cột contract_id hoặc không xem được hợp đồng)
+  const cRes = can(me, "contracts.view")
+    ? await sb.from("purchase_orders").select("supplier_contracts(id, contract_no)").eq("id", id).maybeSingle()
+    : null;
+  const contract = (cRes?.data as unknown as { supplier_contracts: { id: string; contract_no: string } | null } | null)
+    ?.supplier_contracts;
   const lines = [...o.purchase_order_lines].sort((a, b) => a.line_no - b.line_no);
   const canWrite =
     canWriteFor(me, "po", o.company_id);
@@ -45,6 +51,14 @@ export default async function PoDetailPage({ params }: { params: Promise<{ id: s
           className="num text-[var(--link)] underline-offset-2 hover:underline"
         >
           {o.requests.request_no}
+        </Link>
+      ) : null,
+    ],
+    [
+      "Hợp đồng",
+      contract ? (
+        <Link href={`/hop-dong/${contract.id}`} className="num text-[var(--link)] underline-offset-2 hover:underline">
+          {contract.contract_no}
         </Link>
       ) : null,
     ],

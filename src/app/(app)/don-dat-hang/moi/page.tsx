@@ -3,6 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { PO_SELECT, loadPoFormData, type PoRow } from "@/lib/po-data";
 import { Alert, PageHeader } from "@/components/ui";
 import { PoForm } from "@/components/po-form";
+import { loadPoContracts } from "@/lib/contract-data";
 import { emptyLine, type PoFormLine } from "@/lib/po-form-types";
 
 export const metadata = { title: "Lập đơn đặt hàng" };
@@ -29,6 +30,7 @@ export default async function NewPoPage({
   }
   const requestId = phieu ?? src?.request_id ?? null;
   const [me, d] = await Promise.all([getMe(), loadPoFormData(requestId, null)]);
+  const contracts = can(me, "contracts.view") ? await loadPoContracts() : null;
   const back = src
     ? { href: `/don-dat-hang/${src.id}`, label: `Đơn ${src.po_no}` }
     : d.request
@@ -82,6 +84,7 @@ export default async function NewPoPage({
           materials={d.materials}
           offers={d.offers}
           prices={d.prices}
+          contracts={contracts ?? undefined}
           initial={{
             poNo: "",
             orderDate: today(),
