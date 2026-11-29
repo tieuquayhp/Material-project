@@ -181,7 +181,7 @@ function ContractStats({ rows }: { rows: CRow[] }) {
             <ul className="flex flex-col gap-2 text-sm">
               {expiring.map((c) => (
                 <li key={c.id} className="flex justify-between gap-2">
-                  <Link href={`/hop-dong/${c.id}`} className="num min-w-0 truncate text-[var(--link)] hover:underline">
+                  <Link href={`/hop-dong/${c.id}`} className="num line-clamp-2 min-w-0 text-[var(--link)] hover:underline">
                     {c.contract_no} · {c.supplier_name}
                   </Link>
                   <span className="num shrink-0 text-[var(--muted)]">{formatDate(c.valid_to)}</span>
@@ -214,25 +214,26 @@ function MaterialStats({ all, catalogCount }: { all: VolumeRow[] | null; catalog
     .filter((r) => r.flag === "over")
     .sort((a, b) => (a.qty_remaining ?? 0) - (b.qty_remaining ?? 0))
     .slice(0, 5);
-  const tiles: [string, string, string | null, string?][] = [
+  // [nhãn, giá trị, liên kết, màu chữ, rộng gấp đôi trên điện thoại]
+  const tiles: [string, string, string | null, string?, boolean?][] = [
     ...(catalogCount != null ? ([["Vật tư trong danh mục", formatNumber(catalogCount), "/vat-tu"]] as [string, string, string][]) : []),
     ...(all
       ? ([
           ["Dòng NCC × vật tư", formatNumber(rows.length), "/khoi-luong"],
           ["Vượt hợp đồng", formatNumber(cnt("over")), "/khoi-luong?co=over", cnt("over") > 0 ? "text-red-600" : undefined],
           ["Ngoài hợp đồng", formatNumber(cnt("outside_contract")), "/khoi-luong?co=outside_contract", cnt("outside_contract") > 0 ? "text-amber-600" : undefined],
-          ["Giá trị báo nợ lũy kế", formatNumber(Math.round(total)), "/khoi-luong"],
-        ] as [string, string, string, string?][])
+          ["Giá trị báo nợ lũy kế", formatNumber(Math.round(total)), "/khoi-luong", undefined, true],
+        ] as [string, string, string, string?, boolean?][])
       : []),
   ];
   return (
     <div className="flex flex-col gap-3">
       <h2 className="pt-2 text-lg font-semibold">Vật tư</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {tiles.map(([k, v, href, tone]) => (
-          <Link key={k} href={href ?? "#"} className={tileCls}>
+        {tiles.map(([k, v, href, tone, wide]) => (
+          <Link key={k} href={href ?? "#"} className={cx(tileCls, wide && "col-span-2 sm:col-span-1")}>
             <span className="text-[13px] font-medium text-[var(--muted)]">{k}</span>
-            <span className={cx("num break-all text-2xl font-bold tracking-tight sm:text-3xl", tone)}>{v}</span>
+            <span className={cx("num text-2xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-3xl", tone)}>{v}</span>
           </Link>
         ))}
       </div>
@@ -244,11 +245,11 @@ function MaterialStats({ all, catalogCount }: { all: VolumeRow[] | null; catalog
               {top.map((t) => (
                 <li key={t.name + t.unit} className="flex justify-between gap-2">
                   {t.id ? (
-                    <Link href={`/khoi-luong?vt=${t.id}`} className="min-w-0 truncate text-[var(--link)] hover:underline">
+                    <Link href={`/khoi-luong?vt=${t.id}`} className="line-clamp-2 min-w-0 text-[var(--link)] hover:underline">
                       {t.name}
                     </Link>
                   ) : (
-                    <span className="min-w-0 truncate">{t.name}</span>
+                    <span className="line-clamp-2 min-w-0">{t.name}</span>
                   )}
                   <span className="num shrink-0 text-right">
                     <b>{formatNumber(Math.round(t.amount))}</b>
@@ -272,11 +273,11 @@ function MaterialStats({ all, catalogCount }: { all: VolumeRow[] | null; catalog
                   return (
                     <li key={i} className="flex justify-between gap-2">
                       {href ? (
-                        <Link href={href} className="min-w-0 truncate text-[var(--link)] hover:underline">
+                        <Link href={href} className="line-clamp-2 min-w-0 text-[var(--link)] hover:underline">
                           {label}
                         </Link>
                       ) : (
-                        <span className="min-w-0 truncate">{label}</span>
+                        <span className="line-clamp-2 min-w-0">{label}</span>
                       )}
                       <span className="num shrink-0 font-semibold text-red-600">
                         {q3(r.qty_remaining)} {r.unit}
