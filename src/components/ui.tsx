@@ -134,6 +134,11 @@ const statusColor: Record<string, string> = {
   ordered: "bg-sky-500/15 text-sky-800 dark:text-sky-300",
   delivered: "bg-teal-600/15 text-teal-800 dark:text-teal-300",
   cancelled: "bg-red-500/12 text-red-700 dark:text-red-300",
+  // trạng thái hợp đồng NCC
+  active: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+  expiring: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+  expired: "bg-slate-500/12 text-slate-700 dark:text-slate-300",
+  not_started: "bg-sky-500/15 text-sky-800 dark:text-sky-300",
 };
 export const statusDot: Record<string, string> = {
   draft: "bg-slate-400",
@@ -143,6 +148,10 @@ export const statusDot: Record<string, string> = {
   ordered: "bg-sky-500",
   delivered: "bg-teal-600",
   cancelled: "bg-red-500",
+  active: "bg-emerald-500",
+  expiring: "bg-amber-500",
+  expired: "bg-slate-400",
+  not_started: "bg-sky-500",
 };
 export function StatusBadge({ status, label }: { status: string; label: string }) {
   return (

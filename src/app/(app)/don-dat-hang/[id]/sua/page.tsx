@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
-import { canWriteFor, getMe } from "@/lib/data";
+import { can, canWriteFor, getMe } from "@/lib/data";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PO_SELECT, loadPoFormData, type PoRow } from "@/lib/po-data";
 import { Alert, PageHeader } from "@/components/ui";
 import { PoForm } from "@/components/po-form";
+import { loadPoContracts, poContractId } from "@/lib/contract-data";
 import { emptyLine } from "@/lib/po-form-types";
 
 export const metadata = { title: "Sửa đơn đặt hàng" };
@@ -14,7 +15,8 @@ export default async function EditPoPage({ params }: { params: Promise<{ id: str
   const { data } = await sb.from("purchase_orders").select(PO_SELECT).eq("id", id).single();
   if (!data) notFound();
   const o = data as unknown as PoRow;
-  const [me, d] = await Promise.all([getMe(), loadPoFormData(o.request_id, o.id)]);
+  const [me, d, currentContract] = await Promise.all([getMe(), loadPoFormData(o.request_id, o.id), poContractId(o.id)]);
+  const contracts = can(me, "contracts.view") ? await loadPoContracts(currentContract) : null;
   const canWrite =
     canWriteFor(me, "po", o.company_id);
 
@@ -37,6 +39,8 @@ export default async function EditPoPage({ params }: { params: Promise<{ id: str
           materials={d.materials}
           offers={d.offers}
           prices={d.prices}
+          contracts={contracts ?? undefined}
+          initialContractId={currentContract ?? ""}
           initial={{
             poNo: o.po_no,
             orderDate: o.order_date,

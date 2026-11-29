@@ -14,7 +14,7 @@ async function guard() {
 }
 
 function refresh() {
-  ["/quan-tri/nap-tracking", "/quan-tri/luy-ke", "/nha-cung-cap"].forEach((p) => revalidatePath(p, "layout"));
+  ["/quan-tri/nap-tracking", "/quan-tri/luy-ke", "/nha-cung-cap", "/hop-dong"].forEach((p) => revalidatePath(p, "layout"));
 }
 
 /** Gửi payload đã đọc ở trình duyệt, nhận bản xem trước (chưa ghi bảng thật) */

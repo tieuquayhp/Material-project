@@ -23,6 +23,7 @@ export function TrackingImportFlow({ suppliers, materials }: { suppliers: Option
   const [pending, start] = useTransition();
   const [preview, setPreview] = useState<TrackingPreview | null>(null);
   const [fill, setFill] = useState<Record<string, string[]>>({});
+  const [makeContract, setMakeContract] = useState<Record<string, boolean>>({});
   const [msg, setMsg] = useState<Msg>(null);
 
   const accept = (p: TrackingPreview) => {
@@ -64,7 +65,7 @@ export function TrackingImportFlow({ suppliers, materials }: { suppliers: Option
             | "contact_name"
             | "contract_no"
           )[],
-          createContract: false,
+          createContract: !!makeContract[n.maNcc] && !!n.createContract && !n.createContract.exists,
         })),
       });
       if (!r.ok) return setMsg({ tone: "error", text: r.message });
@@ -76,7 +77,8 @@ export function TrackingImportFlow({ suppliers, materials }: { suppliers: Option
           `Đã nạp xong. Dòng báo nợ: ${formatNumber(d.new)} mới, ${formatNumber(d.changed)} thay đổi, ` +
           `${formatNumber(d.removed)} không còn trong file. Lần cấp: ${formatNumber(e.new)} mới, ` +
           `${formatNumber(e.changed)} thay đổi, ${formatNumber(e.removed)} không còn trong file. ` +
-          `Lũy kế đầu kỳ đã cập nhật theo tracking.`,
+          `Lũy kế đầu kỳ đã cập nhật theo tracking.` +
+          (Number(r.data.summary.contracts) > 0 ? ` Đã tạo ${formatNumber(Number(r.data.summary.contracts))} hợp đồng nguyên tắc.` : ""),
       });
       setPreview(null);
       router.refresh();
@@ -116,6 +118,8 @@ export function TrackingImportFlow({ suppliers, materials }: { suppliers: Option
             busy={pending}
             fill={fill}
             onFill={(m, f) => setFill((s) => ({ ...s, [m]: f }))}
+            makeContract={makeContract}
+            onMakeContract={(m, on) => setMakeContract((s) => ({ ...s, [m]: on }))}
             onMapSuppliers={(items) => run(() => confirmSupplierMap({ importId: preview.importId, items }))}
             onMapMaterials={(items) => run(() => confirmMaterialMap({ importId: preview.importId, items }))}
           />
