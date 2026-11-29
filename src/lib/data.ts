@@ -100,6 +100,16 @@ export interface Catalog {
   deliveryOptions: { id: string; kind: "receiver" | "place"; value: string; company_id: string | null; is_default: boolean }[];
 }
 
+/** Chỉ công ty + hạng mục (cho ô lọc ở trang danh sách) — nhẹ hơn getCatalog vì không tải cả nghìn vật tư */
+export const getFilterLists = cache(async (): Promise<Pick<Catalog, "companies" | "workItems">> => {
+  const sb = await supabaseServer();
+  const [c, w] = await Promise.all([
+    sb.from("companies").select("id, code, name").eq("is_active", true).order("code"),
+    sb.from("work_items").select("id, name").eq("is_active", true).order("name"),
+  ]);
+  return { companies: c.data ?? [], workItems: w.data ?? [] };
+});
+
 export async function getCatalog(): Promise<Catalog> {
   const sb = await supabaseServer();
   const [c, w, m, d] = await Promise.all([

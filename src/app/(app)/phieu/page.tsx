@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
-import { can, getCatalog, getMe } from "@/lib/data";
+import { can, getFilterLists, getMe } from "@/lib/data";
 import { NoAccess } from "@/components/no-access";
 import { formatDate, formatNumber } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
@@ -35,10 +35,7 @@ const PAGE = 50;
 
 export default async function RequestsPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const [me, catalog, sb] = await Promise.all([getMe(), getCatalog(), supabaseServer()]);
-  // số file phiếu đề nghị của từng phiếu: dùng cho biểu tượng kẹp giấy và lọc có/chưa có file
-  const { data: pdnRows } = await sb.from("request_pdn_files").select("request_id, n");
-  const pdnCount = new Map((pdnRows ?? []).map((x) => [x.request_id as string, x.n as number]));
+  const [me, catalog, sb] = await Promise.all([getMe(), getFilterLists(), supabaseServer()]);
   const q = (sp.q ?? "").trim();
   const page = Math.max(1, Number(sp.page ?? 1));
 
@@ -86,6 +83,11 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
   }
   const { data, error, count } = await query;
   const rows = (data ?? []) as unknown as Row[];
+  // số file phiếu đề nghị (biểu tượng kẹp giấy) — chỉ lấy cho các phiếu đang hiển thị
+  const { data: pdnRows } = rows.length
+    ? await sb.from("request_pdn_files").select("request_id, n").in("request_id", rows.map((r) => r.id))
+    : { data: [] };
+  const pdnCount = new Map((pdnRows ?? []).map((x) => [x.request_id as string, x.n as number]));
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
   const qs = (patch: Record<string, string | number>) => {
     const u = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]);

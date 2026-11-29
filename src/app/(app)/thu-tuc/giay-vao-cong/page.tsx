@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
-import { can, getCatalog, getMe } from "@/lib/data";
+import { can, getFilterLists, getMe } from "@/lib/data";
 import { NoAccess } from "@/components/no-access";
 import { gateStatusDot, type GatePassStatus } from "@/lib/gate-pass-types";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -37,7 +37,7 @@ const PAGE = 50;
 
 export default async function GatePassListPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const [me, catalog, sb] = await Promise.all([getMe(), getCatalog(), supabaseServer()]);
+  const [me, catalog, sb] = await Promise.all([getMe(), getFilterLists(), supabaseServer()]);
   const q = (sp.q ?? "").trim();
   const page = Math.max(1, Number(sp.page ?? 1));
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);

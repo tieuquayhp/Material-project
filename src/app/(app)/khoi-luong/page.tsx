@@ -9,7 +9,7 @@ import { Alert, Button, Card, EmptyState, PageHeader, SectionTitle, StatusBadge,
 
 export const metadata = { title: "Khối lượng" };
 type SP = Promise<Record<string, string | string[] | undefined>>;
-const PAGE = 100;
+const PAGE = 50;
 
 const n = (v: number | null) => (v == null ? "—" : formatNumber(Math.round(v * 1000) / 1000));
 const detailHref = (r: VolumeRow, qs: string) =>
