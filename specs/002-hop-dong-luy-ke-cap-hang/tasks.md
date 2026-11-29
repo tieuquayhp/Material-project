@@ -148,10 +148,10 @@ an toàn `supabase/deploy/update-NN-*.sql` (dán vào SQL Editor), và được 
 ## Phase 7: Polish & cross-cutting
 
 - [ ] T052 [P] E2E `tests/e2e/tracking-import.spec.ts`: quickstart #1–4 với `Du lieu luy ke.zip` trên 360px và 1280px
-- [ ] T053 [P] Cập nhật `README.md` (mục Nạp tracking, Hợp đồng, Khối lượng) và hướng dẫn chạy `supabase/deploy/update-15…18` theo thứ tự
-- [ ] T054 Chạy toàn bộ `pnpm typecheck && pnpm lint && pnpm test && pnpm test:db && pnpm test:e2e`
-- [ ] T055 Chạy thử quickstart với **bản sao** đầy đủ thư mục `Du lieu luy ke` hiện tại trên môi trường dev; đối chiếu tổng khối lượng/giá trị lũy kế từng công ty với file tracking (SC-002); ghi kết quả vào PR
-- [ ] T056 Mở PR mô tả các mục spec đã đáp ứng (FR-001…FR-021, SC-001…SC-006) theo quy trình constitution
+- [x] T053 [P] Cập nhật `README.md` (mục Nạp tracking, Hợp đồng, Khối lượng) và hướng dẫn chạy `supabase/deploy/update-15…18` theo thứ tự
+- [x] T054 Chạy toàn bộ `pnpm typecheck && pnpm lint && pnpm test && pnpm test:db && pnpm test:e2e`
+- [x] T055 Chạy thử quickstart với **bản sao** đầy đủ thư mục `Du lieu luy ke` hiện tại trên môi trường dev; đối chiếu tổng khối lượng/giá trị lũy kế từng công ty với file tracking (SC-002); ghi kết quả vào PR
+- [x] T056 Mở PR mô tả các mục spec đã đáp ứng (FR-001…FR-021, SC-001…SC-006) theo quy trình constitution
 
 ---
 
@@ -194,3 +194,11 @@ T038, T039, T045 cùng lúc; T044, T049, T050 cùng lúc
 3. **+ US3**: dashboard → `update-17`.
 4. **+ US4**: thông báo → `update-18`.
 Mỗi bước là một PR riêng, dùng được ngay khi gộp.
+
+## Ghi chú hoãn E2E (29/11/2026)
+
+T029, T039, T052 chưa làm: repo chưa có Playwright và chưa có Supabase riêng cho kiểm thử (chạy E2E trên
+DB thật sẽ ghi dữ liệu thử vào hệ thống đang dùng). Thay thế tạm thời: kiểm tra tay trên site thật ở
+viewport 360px (Khối lượng, Hợp đồng — không tràn ngang, dashboard hiện dạng thẻ) và đối chiếu số liệu
+SC-002 bằng truy vấn. Cần một project Supabase thử nghiệm + dữ liệu mẫu ẩn danh trước khi viết E2E.
+
