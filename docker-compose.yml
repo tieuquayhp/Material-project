@@ -1,0 +1,76 @@
+# Material-project chạy thật trên NAS (spec 003): Postgres + PostgREST + app + Cloudflare Tunnel.
+# Dùng trong /volume1/docker/material-project (task DSM "Cap nhat Material-project tu GitHub":
+# docker compose build material && docker compose up -d).
+# Bí mật: .env trong thư mục này là liên kết tới /volume1/docker/material-project-data/.env (không commit).
+# Giữ đồng bộ với deploy/nas/docker-compose.yml (bản dùng khi chuyển dữ liệu).
+name: material-project
+
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: material-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: material
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?thiếu POSTGRES_PASSWORD}
+      AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD:?thiếu AUTHENTICATOR_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ${DATA_DIR:-/volume1/docker/material-project-data}/pg:/var/lib/postgresql/data
+      - ./deploy/nas/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d material"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      # lần khởi tạo đầu chạy toàn bộ schema, NAS có thể mất vài phút
+      start_period: 600s
+    # không mở cổng ra ngoài: chỉ rest và app trong mạng Docker nội bộ truy cập được
+
+  rest:
+    image: postgrest/postgrest:v12.2.12
+    container_name: material-rest
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD}@db:5432/material
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET:?thiếu JWT_SECRET}
+      PGRST_JWT_AUD: authenticated
+      PGRST_DB_MAX_ROWS: "5000"
+      PGRST_DB_CHANNEL_ENABLED: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  material:
+    build:
+      context: .
+      dockerfile: deploy/nas/Dockerfile
+    image: material-project:latest
+    container_name: material-project
+    restart: unless-stopped
+    environment:
+      POSTGREST_URL: http://rest:3000
+      JWT_SECRET: ${JWT_SECRET}
+      FILES_DIR: /data/files
+      ATTACHMENT_MAX_MB: "20"
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ${DATA_DIR:-/volume1/docker/material-project-data}/files:/data/files
+    ports:
+      - "3000:3000"
+    depends_on:
+      - rest
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: material-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?thiếu TUNNEL_TOKEN}
+    depends_on:
+      - material
