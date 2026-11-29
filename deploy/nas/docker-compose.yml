@@ -23,6 +23,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+      # lần khởi tạo đầu chạy toàn bộ schema, NAS có thể mất vài phút
+      start_period: 600s
     # không mở cổng ra ngoài: chỉ rest và app trong mạng Docker nội bộ truy cập được
 
   rest:

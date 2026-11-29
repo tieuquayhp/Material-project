@@ -35,13 +35,14 @@ mkdir -p "$DATA_DIR/files"
 cd "$RUN/src/deploy/nas" || exit 1
 TT=$(sed -n 's/^TUNNEL_TOKEN=//p' "$DATA_DIR/.env")
 [ -n "$TT" ] || export TUNNEL_TOKEN=chua-dung
-docker compose -p material-nasdb --env-file "$DATA_DIR/.env" up -d db rest || fail "khởi động db/rest"
+docker compose -p material-nasdb --env-file "$DATA_DIR/.env" up -d db || fail "khởi động db"
 
 i=0
 until [ "$(docker inspect -f '{{.State.Health.Status}}' material-db 2>/dev/null)" = "healthy" ]; do
   i=$((i + 1)); [ $i -gt 120 ] && fail "DB không lên sau 10 phút"; sleep 5
 done
 echo "DB NAS sẵn sàng"
+docker compose -p material-nasdb --env-file "$DATA_DIR/.env" up -d rest || fail "khởi động rest"
 
 docker run --rm --network material-nasdb_default \
   --env-file "$DATA_DIR/.env" --env-file "$DATA_DIR/migrate.env" \
