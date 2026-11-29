@@ -114,6 +114,7 @@ task. Dòng 1 là tên thao tác, dòng 2 là tham số nếu cần. Chạy xong
 | Thao tác | Dòng 2 | Việc làm |
 |---|---|---|
 | `khoi-phuc` | tên file, vd `material-20261129-212536.dump` | Sao lưu DB hiện tại → dừng app → giữ DB hiện tại với tên `material_truoc_kp_<thời gian>` → tạo DB mới từ bản sao lưu → bật app. Lỗi thì tự trả lại DB hiện tại |
+| `ap-dung-migration` | tên file trong `supabase/migrations/`, vd `20261130000027_rls_perf.sql` | Sao lưu DB → chạy file trong một transaction (lỗi thì không đổi gì) → PostgREST nạp lại schema. Ghi vào `bao-tri/da-ap-dung.txt`; không chạy lại file đã áp. Site không dừng |
 | `doi-collation` | — | Đổi DB sang sắp xếp chữ ICU en-US (đã chạy 29/11/2026; chạy lại sẽ tự bỏ qua) |
 
 Thêm thao tác mới: viết script trong `deploy/nas/bao-tri/`, thêm vào danh sách trong `run.sh`, merge vào
@@ -135,6 +136,7 @@ lưu dạng bcrypt trong `auth.users`; đăng nhập sai nhiều lần bị tạ
 ### Thay đổi cấu trúc DB về sau
 
 Schema khởi tạo nằm ở `deploy/nas/initdb/10-schema.sql` (sinh bởi `deploy/nas/build-schema.sh` từ
-`supabase/migrations/`), chỉ chạy khi DB còn trống. Migration mới cho DB đang chạy sẽ áp dụng qua một
-thao tác bảo trì (sẽ thêm khi có migration đầu tiên sau spec 003). Các file `supabase/deploy/update-*.sql`
-là lịch sử thời Supabase.
+`supabase/migrations/`), chỉ chạy khi DB còn trống. Migration mới cho DB đang chạy: merge vào `main`,
+chạy task cập nhật, rồi áp từng file theo thứ tự tên bằng thao tác bảo trì `ap-dung-migration`. Nhớ chạy lại
+`deploy/nas/build-schema.sh` để `10-schema.sql` có cả migration mới (cho lần cài mới). Các file
+`supabase/deploy/update-*.sql` là lịch sử thời Supabase.

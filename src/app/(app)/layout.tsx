@@ -10,19 +10,17 @@ import { loadBell } from "@/lib/notifications";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe();
-  // số phiếu đang chờ người dùng duyệt, hiện thành chấm đỏ trên menu
-  let pending = 0;
+  // chấm đỏ số phiếu chờ duyệt và chuông thông báo — chạy song song cho nhanh
   const sb = await supabaseServer();
-  if (can(me, "requests.approve")) {
-    const { data } = await sb.rpc("my_pending_requests");
-    pending = Array.isArray(data) ? data.length : 0;
-  }
-  // thông báo: tạo thông báo hợp đồng sắp hết hạn (tối đa 1 lần/giờ/người) rồi lấy số chưa đọc
-  let bell = { unread: 0, items: [] as Awaited<ReturnType<typeof loadBell>>["items"] };
-  if (me) {
-    await sb.rpc("ensure_expiry_notifications");
-    bell = await loadBell(sb);
-  }
+  const [pending, bell] = await Promise.all([
+    can(me, "requests.approve")
+      ? sb.rpc("my_pending_requests").then(({ data }) => (Array.isArray(data) ? data.length : 0))
+      : Promise.resolve(0),
+    me
+      ? // tạo thông báo hợp đồng sắp hết hạn (tối đa 1 lần/giờ/người) rồi lấy số chưa đọc
+        sb.rpc("ensure_expiry_notifications").then(() => loadBell(sb))
+      : Promise.resolve({ unread: 0, items: [] as Awaited<ReturnType<typeof loadBell>>["items"] }),
+  ]);
   // mục chính; Tổng quan là trang mở đầu, vào bằng logo
   // mục Quản lý vật tư mở tab đầu tiên người dùng được xem
   const vtHome = can(me, "requests.view")
