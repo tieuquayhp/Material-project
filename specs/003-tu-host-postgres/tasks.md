@@ -12,4 +12,4 @@
 - [~] T010 `deploy/nas/docker-compose.yml`, `deploy/nas/init-secrets.sh` (còn: cập nhật task DSM khi chuyển hẳn)
 - [x] T011 Playwright: `tests/e2e/*.spec.ts`, dữ liệu mẫu ẩn danh, container chạy trên NAS
 - [ ] T012 Chuyển dữ liệu thật + đối soát (hỏi lại trước khi chuyển app)
-- [ ] T013 README, PR
+- [x] T013 README, PR (PR #18 đã merge 29/11/2026; README vận hành NAS)
