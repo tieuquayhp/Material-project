@@ -98,28 +98,28 @@ export default async function VolumeDetailPage({ params, searchParams }: { param
               <SectionTitle aside={`${ls.length} dòng báo nợ`}>Các đợt báo nợ · {ls[0]?.companies?.name ?? code}</SectionTitle>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[34rem] text-sm whitespace-nowrap sm:min-w-0 sm:whitespace-normal">
                 <thead className="text-left text-xs text-[var(--muted)]">
                   <tr className="border-b border-[var(--line)]">
-                    <th className="px-4 py-2 font-semibold">Đợt</th>
-                    <th className="px-4 py-2 font-semibold">Ngày</th>
-                    <th className="px-4 py-2 font-semibold">Tên trong tracking</th>
-                    <th className="px-4 py-2 text-right font-semibold">KL đợt</th>
-                    <th className="px-4 py-2 text-right font-semibold">KL lũy kế</th>
-                    <th className="px-4 py-2 text-right font-semibold">Giá trị đợt</th>
-                    <th className="px-4 py-2 text-right font-semibold">Giá trị lũy kế</th>
+                    <th className="px-3 py-2 sm:px-4 font-semibold">Đợt</th>
+                    <th className="px-3 py-2 sm:px-4 font-semibold">Ngày</th>
+                    <th className="hidden px-3 py-2 sm:px-4 font-semibold sm:table-cell">Tên trong tracking</th>
+                    <th className="px-3 py-2 sm:px-4 text-right font-semibold">KL đợt</th>
+                    <th className="px-3 py-2 sm:px-4 text-right font-semibold">KL lũy kế</th>
+                    <th className="px-3 py-2 sm:px-4 text-right font-semibold">Giá trị đợt</th>
+                    <th className="px-3 py-2 sm:px-4 text-right font-semibold">Giá trị lũy kế</th>
                   </tr>
                 </thead>
                 <tbody>
                   {ls.map((l) => (
                     <tr key={l.id} className="border-b border-[var(--line)] last:border-0">
-                      <td className="num px-4 py-2">{l.round_no}</td>
-                      <td className="num px-4 py-2">{formatDate(l.doc_date) || "—"}</td>
-                      <td className="px-4 py-2">{l.item_name}</td>
-                      <td className="num px-4 py-2 text-right">{n(l.qty_period)}</td>
-                      <td className="num px-4 py-2 text-right">{n(l.qty_cum)}</td>
-                      <td className="num px-4 py-2 text-right">{formatNumber(Math.round(Number(l.amount_period)))}</td>
-                      <td className="num px-4 py-2 text-right">{formatNumber(Math.round(Number(l.amount_cum)))}</td>
+                      <td className="num px-3 py-2 sm:px-4">{l.round_no}</td>
+                      <td className="num px-3 py-2 sm:px-4">{formatDate(l.doc_date) || "—"}</td>
+                      <td className="hidden px-3 py-2 sm:px-4 sm:table-cell">{l.item_name}</td>
+                      <td className="num px-3 py-2 sm:px-4 text-right">{n(l.qty_period)}</td>
+                      <td className="num px-3 py-2 sm:px-4 text-right">{n(l.qty_cum)}</td>
+                      <td className="num px-3 py-2 sm:px-4 text-right">{formatNumber(Math.round(Number(l.amount_period)))}</td>
+                      <td className="num px-3 py-2 sm:px-4 text-right">{formatNumber(Math.round(Number(l.amount_cum)))}</td>
                     </tr>
                   ))}
                 </tbody>

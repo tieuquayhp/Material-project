@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { cx } from "@/components/ui";
 
@@ -97,8 +98,16 @@ function Count({ n }: { n: number }) {
 /** Thanh tab phụ (quản trị, quản lý vật tư) */
 export function SubTabs({ items, label = "Mục quản trị" }: { items: NavItem[]; label?: string }) {
   const path = usePathname();
+  const ref = useRef<HTMLElement>(null);
+  // điện thoại: tab đang mở có thể nằm ngoài màn hình → cuộn thanh tab cho nó hiện ra
+  useEffect(() => {
+    const nav = ref.current;
+    const a = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !a) return;
+    nav.scrollLeft = Math.max(0, a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2);
+  }, [path]);
   return (
-    <nav aria-label={label} className="-mx-4 overflow-x-auto px-4">
+    <nav ref={ref} aria-label={label} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
       <div className="flex w-max gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
         {items.map((t) => {
           const on = isOn(path, t);

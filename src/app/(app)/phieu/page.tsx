@@ -6,6 +6,7 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
 import { RequestTabs } from "@/components/request-tabs";
+import { MobileFilters } from "@/components/mobile-filters";
 import {
   Alert,
   Button,
@@ -25,7 +26,7 @@ type Row = {
   request_date: string;
   status: keyof typeof vi.status;
   form_type: keyof typeof vi.formType;
-  companies: { name: string } | null;
+  companies: { name: string; code: string } | null;
   work_items: { name: string } | null;
   request_lines: { name: string }[];
 };
@@ -44,7 +45,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
   let query = sb
     .from("requests")
     .select(
-      `id, request_no, request_date, status, form_type, companies(name), work_items(name), request_lines(name)${pdnEmbed}`,
+      `id, request_no, request_date, status, form_type, companies(name, code), work_items(name), request_lines(name)${pdnEmbed}`,
       { count: "exact" },
     )
     .order("request_date", { ascending: false })
@@ -128,56 +129,55 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
             aria-label="Tìm kiếm"
           />
         </div>
-        {me?.seesAll && (
-          <select name="cty" defaultValue={sp.cty ?? ""} className={inputCls} aria-label="Công ty">
-            <option value="">Mọi công ty</option>
-            {catalog.companies.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
+        <MobileFilters active={activeFilters - (q ? 1 : 0)} buttonClassName="col-span-2">
+          {me?.seesAll && (
+            <select name="cty" defaultValue={sp.cty ?? ""} className={`${inputCls} col-span-2 sm:col-span-1`} aria-label="Công ty">
+              <option value="">Mọi công ty</option>
+              {catalog.companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <select
+            name="status"
+            defaultValue={sp.status ?? ""}
+            className={`${inputCls} col-span-2 sm:col-span-1`}
+            aria-label="Trạng thái"
+          >
+            <option value="">Mọi trạng thái</option>
+            {Object.entries(vi.status)
+              .filter(([k]) => k !== "returned")
+              .map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+          </select>
+          <select name="hm" defaultValue={sp.hm ?? ""} className={`${inputCls} col-span-2 sm:col-span-1`} aria-label="Hạng mục">
+            <option value="">Mọi hạng mục</option>
+            {catalog.workItems.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
               </option>
             ))}
           </select>
-        )}
-        <select
-          name="status"
-          defaultValue={sp.status ?? ""}
-          className={inputCls}
-          aria-label="Trạng thái"
-        >
-          <option value="">Mọi trạng thái</option>
-          {Object.entries(vi.status)
-            .filter(([k]) => k !== "returned")
-            .map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-        </select>
-        <select name="hm" defaultValue={sp.hm ?? ""} className={inputCls} aria-label="Hạng mục">
-          <option value="">Mọi hạng mục</option>
-          {catalog.workItems.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name}
-            </option>
-          ))}
-        </select>
-        <input
-          type="month"
-          name="thang"
-          defaultValue={sp.thang ?? ""}
-          className={inputCls}
-          aria-label="Tháng"
-        />
-        <select
-          name="pdn"
-          defaultValue={sp.pdn ?? ""}
-          className={inputCls}
-          aria-label="File phiếu đề nghị"
-        >
-          <option value="">File PĐN: tất cả</option>
-          <option value="co">Đã có file PĐN</option>
-          <option value="chua">Chưa có file PĐN</option>
-        </select>
+          <label className="col-span-2 flex items-center gap-2 text-sm text-[var(--muted)] sm:col-span-1">
+            <span className="shrink-0">Tháng</span>
+            <input type="month" name="thang" defaultValue={sp.thang ?? ""} className={inputCls} />
+          </label>
+          <select
+            name="pdn"
+            defaultValue={sp.pdn ?? ""}
+            className={`${inputCls} col-span-2 sm:col-span-1`}
+            aria-label="File phiếu đề nghị"
+          >
+            <option value="">File PĐN: tất cả</option>
+            <option value="co">Đã có file PĐN</option>
+            <option value="chua">Chưa có file PĐN</option>
+          </select>
+        </MobileFilters>
         <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-4 lg:col-span-7">
           <Button type="submit" variant="primary" icon="filter">
             Lọc
@@ -215,7 +215,9 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
                   <p className="flex flex-wrap items-baseline gap-x-2">
                     <span className="num font-semibold">{r.request_no}</span>
                     <span className="text-xs text-[var(--muted)]">
-                      {r.companies?.name} · {vi.formType[r.form_type]}
+                      <span className="sm:hidden">{r.companies?.code}</span>
+                      <span className="hidden sm:inline">{r.companies?.name}</span> ·{" "}
+                      {vi.formType[r.form_type]}
                     </span>
                   </p>
                   <p className="truncate text-sm">

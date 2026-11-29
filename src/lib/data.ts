@@ -110,6 +110,12 @@ export const getFilterLists = cache(async (): Promise<Pick<Catalog, "companies" 
   return { companies: c.data ?? [], workItems: w.data ?? [] };
 });
 
+/** Số phiếu đang chờ người dùng duyệt — cache trong một lần render (layout và tab phụ dùng chung) */
+export const getPendingCount = cache(async (): Promise<number> => {
+  const { data } = await (await supabaseServer()).rpc("my_pending_requests");
+  return Array.isArray(data) ? data.length : 0;
+});
+
 export async function getCatalog(): Promise<Catalog> {
   const sb = await supabaseServer();
   const [c, w, m, d] = await Promise.all([

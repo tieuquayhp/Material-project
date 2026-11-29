@@ -21,7 +21,7 @@ export default async function OverviewPage() {
   const seeV = can(me, "volume.view");
   const seeM = can(me, "materials.view");
   const [{ data: companies }, { data: rows }, cons, vol, mats] = await Promise.all([
-    sb.from("companies").select("id, name").order("code"),
+    sb.from("companies").select("id, code, name").order("code"),
     // chỉ lấy 2 cột nên tải hết phiếu trong phạm vi (< 5.000) là đủ nhanh
     sb.from("requests").select("company_id, status").limit(10000),
     seeC
@@ -66,7 +66,7 @@ export default async function OverviewPage() {
             <h2 className="text-base font-semibold">Theo công ty</h2>
           </div>
           <div className="overflow-x-auto">
-            <table className="num w-full min-w-[640px] text-sm">
+            <table className="num w-full min-w-[34rem] text-sm sm:min-w-[640px]">
               <thead className="bg-[var(--surface-2)]">
                 <tr className="text-left text-xs font-semibold text-[var(--muted)]">
                   <th scope="col" className="sticky left-0 bg-[var(--surface-2)] px-4 py-2.5">
@@ -89,7 +89,8 @@ export default async function OverviewPage() {
                       scope="row"
                       className="sticky left-0 bg-[var(--surface)] px-4 py-1 text-left font-semibold"
                     >
-                      {c.name}
+                      <span className="sm:hidden">{c.code}</span>
+                      <span className="hidden sm:inline">{c.name}</span>
                     </th>
                     {STATUSES.map((s) => {
                       const v = n(c.id, s);
