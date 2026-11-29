@@ -139,6 +139,11 @@ const statusColor: Record<string, string> = {
   expiring: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
   expired: "bg-slate-500/12 text-slate-700 dark:text-slate-300",
   not_started: "bg-sky-500/15 text-sky-800 dark:text-sky-300",
+  // cờ dashboard khối lượng
+  over: "bg-red-500/12 text-red-700 dark:text-red-300",
+  outside_contract: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+  unlimited: "bg-sky-500/15 text-sky-800 dark:text-sky-300",
+  ok: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
 };
 export const statusDot: Record<string, string> = {
   draft: "bg-slate-400",
@@ -152,6 +157,10 @@ export const statusDot: Record<string, string> = {
   expiring: "bg-amber-500",
   expired: "bg-slate-400",
   not_started: "bg-sky-500",
+  over: "bg-red-500",
+  outside_contract: "bg-amber-500",
+  unlimited: "bg-sky-500",
+  ok: "bg-emerald-500",
 };
 export function StatusBadge({ status, label }: { status: string; label: string }) {
   return (

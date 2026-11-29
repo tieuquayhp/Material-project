@@ -108,16 +108,16 @@ an toàn `supabase/deploy/update-NN-*.sql` (dán vào SQL Editor), và được 
 
 ### Tests cho US3
 
-- [ ] T038 [P] [US3] Test SQL `supabase/tests/volume_dashboard.test.sql`: số liệu khớp tay trên fixture; `flag` over/outside_contract/unlimited/ok; lọc kỳ trả `qty_in_period` + lũy kế cuối kỳ; người chỉ xem VĐ chỉ thấy VĐ; dòng `removed` không được tính
+- [x] T038 [P] [US3] Test SQL `supabase/tests/volume_dashboard.test.sql`: số liệu khớp tay trên fixture; `flag` over/outside_contract/unlimited/ok; lọc kỳ trả `qty_in_period` + lũy kế cuối kỳ; người chỉ xem VĐ chỉ thấy VĐ; dòng `removed` không được tính
 - [ ] T039 [P] [US3] E2E `tests/e2e/volume.spec.ts`: dashboard ở 360px (dạng thẻ) và 1280px (bảng); từ dashboard xem chi tiết một vật tư ≤ 3 chạm; xuất Excel
 
 ### Implementation cho US3
 
-- [ ] T040 [US3] Migration `supabase/migrations/20261129000022_volume_dashboard.sql`: view `volume_summary_v` (security invoker) và hàm `volume_summary(p_from, p_to, p_supplier, p_company, p_material, p_contract)` theo data-model.md §3 (`qty_supplied_cum`, `amount_cum`, `qty_ordered`, `qty_contract`, `qty_remaining`, `flag`); index cần thiết (làm T038 xanh)
-- [ ] T041 [US3] `supabase/deploy/update-17-khoi-luong.sql` + `run.sh`
-- [ ] T042 [US3] Trang `src/app/(app)/khoi-luong/page.tsx`: bộ lọc (NCC, công ty, vật tư, hợp đồng, khoảng thời gian), thẻ tóm tắt (vượt hợp đồng, sắp hết hạn, lần cấp mới nạp), bảng/thẻ tô cảnh báo; mục menu "Khối lượng" khi có `volume.view`
-- [ ] T043 [US3] Trang chi tiết `src/app/(app)/khoi-luong/[supplier]/[material]/page.tsx`: các lần cấp và dòng báo nợ tạo nên con số, theo công ty
-- [ ] T044 [P] [US3] Route `src/app/api/khoi-luong/xlsx/route.ts`: xuất file mới bằng `exceljs` cùng bộ lọc, tiêu đề tiếng Việt, số và ngày kiểu Việt Nam, tên `Khoi_luong_<yyyymmdd>.xlsx`
+- [x] T040 [US3] Migration `supabase/migrations/20261129000023_volume_dashboard.sql` (022 đã dùng cho bảng hợp đồng): view `volume_summary_v` (security invoker) và hàm `volume_summary(p_from, p_to, p_supplier, p_company, p_material, p_contract)` theo data-model.md §3 (`qty_supplied_cum`, `amount_cum`, `qty_ordered`, `qty_contract`, `qty_remaining`, `flag`); index cần thiết (làm T038 xanh)
+- [x] T041 [US3] `supabase/deploy/update-17-khoi-luong.sql` + `run.sh`
+- [x] T042 [US3] Trang `src/app/(app)/khoi-luong/page.tsx`: bộ lọc (NCC, công ty, vật tư, hợp đồng, khoảng thời gian), thẻ tóm tắt (vượt hợp đồng, sắp hết hạn, lần cấp mới nạp), bảng/thẻ tô cảnh báo; mục menu "Khối lượng" khi có `volume.view`
+- [x] T043 [US3] Trang chi tiết `src/app/(app)/khoi-luong/[supplier]/[material]/page.tsx`: các lần cấp và dòng báo nợ tạo nên con số, theo công ty
+- [x] T044 [P] [US3] Route `src/app/api/khoi-luong/xlsx/route.ts`: xuất file mới bằng `exceljs` cùng bộ lọc, tiêu đề tiếng Việt, số và ngày kiểu Việt Nam, tên `Khoi_luong_<yyyymmdd>.xlsx`
 
 **Checkpoint**: US3 dùng được với dữ liệu từ US1 (+ US2 nếu có hợp đồng).
 

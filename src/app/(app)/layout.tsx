@@ -34,9 +34,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             short: "Vật tư",
             icon: "box",
             badge: pending,
-            match: ["/phieu", "/cho-duyet", "/don-dat-hang", "/vat-tu", "/nha-cung-cap"],
+            match: ["/phieu", "/cho-duyet", "/don-dat-hang", "/hop-dong", "/vat-tu", "/nha-cung-cap"],
           } as NavItem,
         ]
+      : []),
+    ...(can(me, "volume.view")
+      ? [{ href: "/khoi-luong", label: "Khối lượng", short: "Khối lượng", icon: "chart" } as NavItem]
       : []),
     ...(can(me, "gate.view") ? [{ href: "/thu-tuc", label: "Thủ tục", icon: "clipboard" } as NavItem] : []),
     ...(canAdmin(me) ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem] : []),
