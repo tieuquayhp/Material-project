@@ -21,7 +21,7 @@ services:
       - ../initdb/20-authenticator.sh:/docker-entrypoint-initdb.d/20-authenticator.sh:ro
       - ./30-e2e-seed.sql:/docker-entrypoint-initdb.d/30-e2e-seed.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d material"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d material"]
       interval: 5s
       timeout: 5s
       retries: 60

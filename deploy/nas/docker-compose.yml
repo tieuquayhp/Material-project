@@ -19,7 +19,7 @@ services:
       - ${DATA_DIR:-/volume1/docker/material-project-data}/pg:/var/lib/postgresql/data
       - ./initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d material"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d material"]
       interval: 10s
       timeout: 5s
       retries: 10

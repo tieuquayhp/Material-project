@@ -98,3 +98,17 @@ describe("proxy PostgREST", () => {
     expect(restTarget("http://rest:3000", [], "")).toBeNull();
   });
 });
+
+describe("storagePath khi không có crypto.randomUUID (http nội bộ)", () => {
+  it("vẫn tạo được đường dẫn", async () => {
+    const { storagePath } = await import("@/lib/attachments");
+    const orig = crypto.randomUUID;
+    // @ts-expect-error mô phỏng trang mở qua http
+    crypto.randomUUID = undefined;
+    try {
+      expect(storagePath("abc", "Hợp đồng số 1.PDF")).toMatch(/^abc\/[0-9a-f]{8}-Hop-dong-so-1\.pdf$/);
+    } finally {
+      crypto.randomUUID = orig;
+    }
+  });
+});
