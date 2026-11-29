@@ -3,8 +3,8 @@
 -- Chạy sau update-16 trong SQL Editor. Chạy lại nhiều lần vẫn an toàn.
 
 -- Spec 002 / US3: dashboard khối lượng — NCC × công ty × vật tư: lũy kế đã cấp (tracking), giá trị báo nợ, đã đặt (ĐĐH),
--- khối lượng hợp đồng, còn lại / vượt. Lũy kế lấy theo cùng quy tắc với lũy kế đầu kỳ: mỗi (công ty, mã NCC, tên vật tư)
--- lấy dòng báo nợ ở đợt lớn nhất (đến cuối kỳ nếu có lọc kỳ); nhiều tên cùng ghép một vật tư thì cộng lại.
+-- khối lượng hợp đồng, còn lại / vượt. Lũy kế = cộng khối lượng/giá trị các đợt báo nợ còn hiệu lực (đến cuối kỳ nếu có
+-- lọc kỳ), khớp tổng tracking; nhiều tên cùng ghép một vật tư thì cộng lại.
 -- Chạy lại nhiều lần vẫn an toàn.
 
 create index if not exists tracking_debit_lines_active on public.tracking_debit_lines (company_id, ma_ncc, name_key, round_no)
@@ -55,12 +55,15 @@ begin
       and (p_material is null or l.material_id = p_material)
       and (p_contract is null or (l.supplier_id = v_csup and l.material_id = any(coalesce(v_cmats, '{}'))))
   ),
-  -- dòng cuối (đợt lớn nhất, đến cuối kỳ) của mỗi tên vật tư
+  -- lũy kế mỗi tên vật tư = cộng khối lượng/giá trị các đợt (đến cuối kỳ nếu lọc kỳ); không dùng cột lũy kế trong file
+  -- vì có NCC ghi cột này không liên tục (đã thống nhất 29/11/2026)
   last as (
-    select distinct on (x.company_id, x.ma_ncc, x.name_key) x.*
+    select x.company_id, x.ma_ncc, x.name_key, x.supplier_id, max(x.supplier_name) supplier_name, x.material_id,
+           min(x.item_name) item_name, max(x.unit) unit, sum(x.qty_period) qty_cum, sum(x.amount_period) amount_cum,
+           max(x.round_no) round_no, max(x.eff) eff
     from lines x
     where p_to is null or x.eff <= p_to
-    order by x.company_id, x.ma_ncc, x.name_key, x.round_no desc, x.occurrence desc
+    group by x.company_id, x.ma_ncc, x.name_key, x.supplier_id, x.material_id
   ),
   per as (
     select x.company_id, x.ma_ncc, x.name_key, sum(x.qty_period) q from lines x

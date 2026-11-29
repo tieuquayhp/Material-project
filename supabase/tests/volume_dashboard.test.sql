@@ -25,7 +25,10 @@ begin
     (r.tv, 4, 'T_VL', 'Thử KL', r.sup, 'Giày VL', 1, r.m1, 'Đôi', '2026-11-01', 100, 135, 1000, 1350, 'removed'),
     (r.tv, 1, 'T_VL', 'Thử KL', r.sup, 'Giày VL khác tên', 1, r.m1, 'Đôi', '2026-08-01', 2, 2, 20, 20, 'active'),
     (r.tv, 1, 'T_VL', 'Thử KL', r.sup, 'Hàng lạ chưa ghép', 1, null, 'Cái', '2026-08-01', 1, 1, 9, 9, 'active'),
-    (r.vd, 1, 'T_VL', 'Thử KL', r.sup, 'Giày VL', 1, r.m1, 'Đôi', '2026-08-03', 7, 7, 70, 70, 'active');
+    (r.vd, 1, 'T_VL', 'Thử KL', r.sup, 'Giày VL', 1, r.m1, 'Đôi', '2026-08-03', 7, 7, 70, 70, 'active'),
+    -- cột lũy kế trong file ghi sai (không cộng dồn): dashboard cộng các đợt
+    (r.vd, 1, 'T_VL', 'Thử KL', r.sup, 'Găng VL', 1, r.m3, 'Đôi', '2026-08-03', 3, 3, 30, 30, 'active'),
+    (r.vd, 2, 'T_VL', 'Thử KL', r.sup, 'Găng VL', 1, r.m3, 'Đôi', '2026-09-03', 4, 4, 40, 40, 'active');
 
   -- hợp đồng: HĐ1 chỉ TV, Giày 30 → TV vượt; HĐ2 không gắn công ty, Găng không giới hạn; HĐ3 chỉ VĐ, Giày 100
   insert into public.supplier_contracts (contract_no, supplier_id) values ('VL-HĐ1', r.sup) returning id into c1;
@@ -67,9 +70,12 @@ begin
   select * into x from public.volume_summary(p_supplier => r.sup) where company_id = r.tv and material_id = r.m4;
   assert x.qty_supplied_cum = 0 and x.qty_ordered = 3 and x.flag = 'outside_contract', 'chỉ có đơn đặt hàng';
 
-  assert (select count(*) from public.volume_summary(p_supplier => r.sup)) = 5, 'số dòng';
-  assert (select count(*) from public.volume_summary(p_supplier => r.sup, p_company => r.vd)) = 1, 'lọc công ty';
-  assert (select count(*) from public.volume_summary(p_material => r.m3)) = 1, 'lọc vật tư';
+  select * into x from public.volume_summary(p_supplier => r.sup) where company_id = r.vd and material_id = r.m3;
+  assert x.qty_supplied_cum = 7 and x.amount_cum = 70, 'cộng các đợt, không lấy cột lũy kế ' || x.qty_supplied_cum;
+
+  assert (select count(*) from public.volume_summary(p_supplier => r.sup)) = 6, 'số dòng';
+  assert (select count(*) from public.volume_summary(p_supplier => r.sup, p_company => r.vd)) = 2, 'lọc công ty';
+  assert (select count(*) from public.volume_summary(p_material => r.m3)) = 2, 'lọc vật tư';
   -- lọc hợp đồng HĐ1: chỉ Giày của NCC này (cả hai công ty)
   assert (select count(*) from public.volume_summary(p_contract => (select id from public.supplier_contracts where contract_no = 'VL-HĐ1'))) = 2,
     'lọc hợp đồng';
@@ -80,7 +86,7 @@ begin
   assert x.qty_ordered = 0 and x.flag = 'ok', 'đơn đặt ngoài kỳ không tính';
   select * into x from public.volume_summary('2026-09-01', '2026-09-30', r.sup) where company_id = r.tv and material_id = r.m4;
   assert x.qty_ordered = 3 and x.qty_in_period = 0, 'đơn trong kỳ';
-  assert (select count(*) from public.volume_summary_v where supplier_id = r.sup) = 5, 'view';
+  assert (select count(*) from public.volume_summary_v where supplier_id = r.sup) = 6, 'view';
 end $$;
 
 -- Lập TV chỉ thấy TV, Lập VĐ chỉ thấy VĐ
@@ -93,8 +99,7 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000a2');
 do $$
 declare x record;
 begin
-  assert (select count(*) from public.volume_summary(p_supplier => (select sup from t_v))) = 1, 'Lập VĐ thấy 1 dòng';
-  select * into x from public.volume_summary(p_supplier => (select sup from t_v));
-  assert x.company_code = 'VD' and x.qty_supplied_cum = 7, 'dòng VĐ';
+  assert (select count(*) from public.volume_summary(p_supplier => (select sup from t_v))) = 2, 'Lập VĐ thấy 2 dòng';
+  assert (select bool_and(company_code = 'VD') from public.volume_summary(p_supplier => (select sup from t_v))), 'chỉ dòng VĐ';
 end $$;
 reset role;
