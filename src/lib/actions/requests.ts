@@ -15,6 +15,7 @@ export async function saveRequest(id: string | null, input: RequestInput): Promi
     request: {
       form_type: r.formType,
       company_id: r.companyId,
+      request_no: r.requestNo,
       request_date: r.requestDate,
       round_label: r.roundLabel,
       work_item_id: r.workItemId ?? "",
@@ -78,4 +79,24 @@ export async function signOut() {
   const sb = await supabaseServer();
   await sb.auth.signOut();
   redirect("/dang-nhap");
+}
+
+/** Gợi ý số phiếu tiếp theo của công ty (chỉ gợi ý, người dùng tự quyết định số cuối cùng) */
+export async function suggestRequestNo(companyId: string, date: string): Promise<ActionResult<{ no: string }>> {
+  if (!/^[0-9a-f-]{36}$/i.test(companyId) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail("VALIDATION");
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("peek_request_no", { p_company: companyId, p_date: date });
+  if (error) return fromDbError(error);
+  const row = (Array.isArray(data) ? data[0] : data) as { seq: number } | undefined;
+  return ok({ no: row ? String(row.seq) : "" });
+}
+
+/** Xoá phiếu — chỉ Quản trị (kiểm tra lại trong hàm DB). Dòng vật tư, bước duyệt, mục đính kèm xoá theo; file gốc vẫn nằm trong kho lưu trữ. */
+export async function deleteRequest(id: string): Promise<ActionResult<null>> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("delete_request", { p_id: id });
+  if (error) return fromDbError(error);
+  revalidatePath("/phieu");
+  revalidatePath("/cho-duyet");
+  return ok(null);
 }

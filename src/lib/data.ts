@@ -93,7 +93,7 @@ export const canAdmin = (me: Me | null) =>
   isAdmin(me) || (["admin.users", "admin.roles", "admin.workflows", "admin.catalog", "tracking.import"] as const).some((p) => can(me, p));
 
 export interface Catalog {
-  companies: { id: string; code: string; name: string }[];
+  companies: { id: string; code: string; name: string; number_suffix?: string; number_format?: string }[];
   workItems: { id: string; name: string }[];
   materials: { id: string; code: string | null; name: string; unit: string; is_steel: boolean; steel_length_m: number | null; steel_unit_weight: number | null; aliases: string[] }[];
   /** người nhận hàng, địa điểm giao hàng do quản trị cấu hình */
@@ -119,7 +119,7 @@ export const getPendingCount = cache(async (): Promise<number> => {
 export async function getCatalog(): Promise<Catalog> {
   const sb = await supabaseServer();
   const [c, w, m, d] = await Promise.all([
-    sb.from("companies").select("id, code, name").eq("is_active", true).order("code"),
+    sb.from("companies").select("id, code, name, number_suffix, number_format").eq("is_active", true).order("code"),
     sb.from("work_items").select("id, name").eq("is_active", true).order("name"),
     sb.from("materials").select("id, code, name, unit, is_steel, steel_length_m, steel_unit_weight, aliases").eq("is_active", true).order("name").limit(5000),
     sb.from("delivery_options").select("id, kind, value, company_id, is_default").eq("is_active", true).order("sort_order").order("value"),

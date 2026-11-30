@@ -34,6 +34,13 @@ export const requestSchema = z
   .object({
     formType: z.enum(["steel", "other"]),
     companyId: z.string().uuid(),
+    /** Số phiếu do người dùng nhập: "12" hoặc "12A" (hậu tố công ty tự thêm). Bỏ trống → hệ thống tự cấp / giữ nguyên */
+    requestNo: z
+      .string()
+      .trim()
+      .regex(/^([0-9]{1,6}[A-Za-z]{0,3})?$/, "Số phiếu gồm số và tối đa 3 chữ cái, ví dụ 12 hoặc 12A")
+      .optional()
+      .default(""),
     requestDate: isoDate,
     roundLabel: z.string().optional().default(""),
     workItemId: z.string().uuid().nullable().optional(),

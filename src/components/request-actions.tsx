@@ -1,10 +1,11 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { approveStep, cancelRequest, returnRequest, submitRequest } from "@/lib/actions/requests";
+import { approveStep, cancelRequest, deleteRequest, returnRequest, submitRequest } from "@/lib/actions/requests";
 import type { ActionResult } from "@/lib/actions/result";
 import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { Alert, Button, Card, Field, LinkButton, buttonCls, inputCls } from "@/components/ui";
 
 type LineQty = {
@@ -21,6 +22,7 @@ export function RequestActions(p: {
   canEdit: boolean;
   canSubmit: boolean;
   canCancel: boolean;
+  canDelete?: boolean;
   approver: { stepName: string; editQty: boolean; commentOnly: boolean } | null;
   lines: LineQty[];
 }) {
@@ -128,6 +130,15 @@ export function RequestActions(p: {
           </Button>
         )}
       </div>
+
+      {p.canDelete && (
+        <ConfirmDelete
+          action={() => deleteRequest(p.id)}
+          label="Xoá phiếu"
+          confirm="Xoá hẳn phiếu này cùng dòng vật tư, lịch sử duyệt và mục đính kèm? Không khôi phục được (nhật ký thay đổi vẫn được giữ)."
+          redirectTo="/phieu"
+        />
+      )}
 
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
 
