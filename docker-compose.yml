@@ -62,8 +62,9 @@ services:
       TZ: Asia/Ho_Chi_Minh
     volumes:
       - ${DATA_DIR:-/volume1/docker/material-project-data}/files:/data/files
+    # chỉ mở trên chính NAS: Cloudflare Tunnel tới app qua mạng Docker (material:3000), không cần mở ra LAN
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - rest
 
