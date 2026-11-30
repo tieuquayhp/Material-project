@@ -3,7 +3,7 @@ import { requestSchema } from "@/lib/domain/request-schema";
 
 const base = {
   formType: "other",
-  companyId: "11111111-1111-1111-1111-111111111111",
+  companyId: "6f1c2a3e-4b5d-4e6f-8a9b-0c1d2e3f4a5b",
   requestDate: "2026-11-30",
   requesterName: "A",
   lines: [{ name: "x", unit: "cái", qtyRequested: 1 }],
