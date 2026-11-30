@@ -15,7 +15,13 @@ export async function GET(req: Request) {
   const sb = await supabaseServer();
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return err(401, "NOT_ALLOWED");
-  const f = parseVolumeFilter(Object.fromEntries(new URL(req.url).searchParams));
+  const f = parseVolumeFilter(
+    // giữ nhiều giá trị cùng khoá (ncc lặp lại)
+    [...new URL(req.url).searchParams.keys()].reduce<Record<string, string | string[]>>((o, k) => {
+      o[k] = new URL(req.url).searchParams.getAll(k);
+      return o;
+    }, {}),
+  );
   const { rows, error } = await loadVolume(f);
   if (error) return err(error.code === "42501" ? 403 : 500, error.code === "42501" ? "NOT_ALLOWED" : "UNKNOWN");
   const period = !!(f.tu || f.den);

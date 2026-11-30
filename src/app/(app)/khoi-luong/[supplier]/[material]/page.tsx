@@ -30,7 +30,7 @@ export default async function VolumeDetailPage({ params, searchParams }: { param
   const me = await getMe();
   if (!can(me, "volume.view")) return <NoAccess what="dashboard khối lượng" />;
   const sp = await searchParams;
-  const f = { ...parseVolumeFilter(sp), ncc: supplier, vt: material, hd: "", co: "", q: "" };
+  const f = { ...parseVolumeFilter(sp), ncc: [supplier], vt: material, hd: "", co: "", q: "" };
   const sb = await supabaseServer();
   const [{ data: s }, { data: m }, sum, lines, pos] = await Promise.all([
     sb.from("suppliers").select("id, name").eq("id", supplier).maybeSingle(),

@@ -32,7 +32,8 @@ export interface VolumeRow {
 }
 
 export interface VolumeFilter {
-  ncc: string;
+  /** Có thể chọn nhiều nhà cung cấp (?ncc=a&ncc=b); rỗng = tất cả */
+  ncc: string[];
   cty: string;
   vt: string;
   hd: string;
@@ -51,7 +52,7 @@ export function parseVolumeFilter(sp: Record<string, string | string[] | undefin
     return (Array.isArray(v) ? v[0] : v ?? "").trim();
   };
   return {
-    ncc: isUuid(g("ncc")) ? g("ncc") : "",
+    ncc: [...new Set((Array.isArray(sp.ncc) ? sp.ncc : [sp.ncc ?? ""]).map((x) => x.trim()).filter(isUuid))].slice(0, 200),
     cty: isUuid(g("cty")) ? g("cty") : "",
     vt: isUuid(g("vt")) ? g("vt") : "",
     hd: isUuid(g("hd")) ? g("hd") : "",
@@ -70,12 +71,15 @@ export async function loadVolume(f: VolumeFilter) {
   const { data, error } = await sb.rpc("volume_summary", {
     p_from: f.tu || null,
     p_to: f.den || null,
-    p_supplier: f.ncc || null,
+    p_supplier: f.ncc.length === 1 ? f.ncc[0] : null, // nhiều NCC: lấy tất cả rồi lọc bên dưới
     p_company: f.cty || null,
     p_material: f.vt || null,
     p_contract: f.hd || null,
   });
-  const all = ((data ?? []) as VolumeRow[]).map((r) => ({
+  const multi = new Set(f.ncc);
+  const all = ((data ?? []) as VolumeRow[])
+    .filter((r) => f.ncc.length < 2 || (r.supplier_id != null && multi.has(r.supplier_id)))
+    .map((r) => ({
     ...r,
     qty_supplied_cum: Number(r.qty_supplied_cum),
     amount_cum: Number(r.amount_cum),
@@ -91,5 +95,11 @@ export async function loadVolume(f: VolumeFilter) {
   return { all, rows, error };
 }
 
-export const volumeQuery = (f: VolumeFilter) =>
-  new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
+export const volumeQuery = (f: VolumeFilter) => {
+  const u = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) {
+    if (Array.isArray(v)) v.forEach((x) => u.append(k, x));
+    else if (v) u.set(k, v);
+  }
+  return u.toString();
+};

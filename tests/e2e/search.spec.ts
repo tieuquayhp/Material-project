@@ -28,3 +28,19 @@ test("nhấn Enter vẫn tìm ngay và về trang 1", async ({ page }) => {
   await expect(page).toHaveURL(/q=zzzqqq/);
   await expect(page).not.toHaveURL(/page=/);
 });
+
+// Lọc nhiều nhà cung cấp bằng hộp kiểm ở trang Khối lượng
+test("tick nhiều nhà cung cấp thì tự lọc, bỏ chọn thì về tất cả", async ({ page }) => {
+  await login(page, "admin@e2e.test");
+  await page.goto("/khoi-luong");
+  const btn = page.getByRole("button", { name: "Nhà cung cấp" });
+  await expect(btn).toContainText("Mọi nhà cung cấp");
+  await btn.click();
+  await page.getByRole("checkbox", { name: "Công ty TNHH Thử E2E An" }).check();
+  await page.getByRole("checkbox", { name: "Công ty Thử E2E Bình" }).check();
+  await expect(page).toHaveURL(/ncc=.*ncc=/, { timeout: 5000 });
+  await expect(btn).toContainText("2 nhà cung cấp");
+  await page.getByRole("button", { name: "Bỏ chọn" }).click();
+  await expect(page).not.toHaveURL(/ncc=/, { timeout: 5000 });
+  await expect(btn).toContainText("Mọi nhà cung cấp");
+});
