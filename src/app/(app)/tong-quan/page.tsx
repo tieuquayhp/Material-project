@@ -122,7 +122,7 @@ export default async function OverviewPage() {
       {(rows ?? []).length === 0 && <EmptyState>Chưa có phiếu nào.</EmptyState>}
 
       {seeC && <ContractStats rows={(cons.data ?? []) as CRow[]} />}
-      {(seeV || seeM) && <MaterialStats all={vol?.all ?? null} catalogCount={mats.count ?? null} />}
+      {(seeV || seeM) && <MaterialStats all={vol?.all ?? null} catalogCount={mats.count ?? null} companies={companies ?? []} />}
     </section>
   );
 }
@@ -197,20 +197,36 @@ function ContractStats({ rows }: { rows: CRow[] }) {
 }
 
 /** Thống kê vật tư: danh mục + lũy kế cấp hàng so với hợp đồng (cùng nguồn với trang Khối lượng) */
-function MaterialStats({ all, catalogCount }: { all: VolumeRow[] | null; catalogCount: number | null }) {
+function MaterialStats({
+  all,
+  catalogCount,
+  companies,
+}: {
+  all: VolumeRow[] | null;
+  catalogCount: number | null;
+  companies: { id: string; code: string; name: string }[];
+}) {
   const rows = all ?? [];
   const cnt = (f: string) => rows.filter((r) => r.flag === f).length;
   const total = rows.reduce((a, r) => a + r.amount_cum, 0);
-  // top vật tư theo giá trị báo nợ lũy kế (cộng mọi NCC, mọi công ty)
-  const byItem = new Map<string, { name: string; unit: string; amount: number; qty: number; id: string | null }>();
+  // giá trị báo nợ lũy kế theo NCC, tách theo từng công ty; NCC giá trị lớn nhất xếp trước
+  const ORDER = ["TV", "VD", "MT", "BDH"]; // Tư vấn, Viễn Đông, Miền Trung, Ban điều hành
+  const rank = (code: string) => (ORDER.includes(code) ? ORDER.indexOf(code) : ORDER.length);
+  const cols = companies.filter((c) => rows.some((r) => r.company_id === c.id)).sort((a, b) => rank(a.code) - rank(b.code) || a.code.localeCompare(b.code));
+  const byNcc = new Map<string, { name: string; code: string | null; id: string | null; total: number; byCompany: Map<string, number> }>();
+  const colTotal = new Map<string, number>();
   rows.forEach((r) => {
-    const k = r.material_id ?? `n:${r.name_key ?? r.item_name}`;
-    const e = byItem.get(k) ?? { name: r.item_name ?? "—", unit: r.unit, amount: 0, qty: 0, id: r.material_id };
-    e.amount += r.amount_cum;
-    e.qty += r.qty_supplied_cum;
-    byItem.set(k, e);
+    const k = r.supplier_id ?? `n:${r.ma_ncc ?? r.supplier_name}`;
+    const e = byNcc.get(k) ?? { name: r.supplier_name ?? r.ma_ncc ?? "—", code: r.ma_ncc, id: r.supplier_id, total: 0, byCompany: new Map() };
+    e.total += r.amount_cum;
+    e.byCompany.set(r.company_id, (e.byCompany.get(r.company_id) ?? 0) + r.amount_cum);
+    byNcc.set(k, e);
+    colTotal.set(r.company_id, (colTotal.get(r.company_id) ?? 0) + r.amount_cum);
   });
-  const top = [...byItem.values()].sort((a, b) => b.amount - a.amount).slice(0, 5);
+  const nccAll = [...byNcc.values()].sort((a, b) => b.total - a.total);
+  const TOP_NCC = 10;
+  const nccTop = nccAll.slice(0, TOP_NCC);
+  const money = (v: number | undefined) => (v ? formatNumber(Math.round(v)) : "—");
   const over = rows
     .filter((r) => r.flag === "over")
     .sort((a, b) => (a.qty_remaining ?? 0) - (b.qty_remaining ?? 0))
@@ -240,27 +256,59 @@ function MaterialStats({ all, catalogCount }: { all: VolumeRow[] | null; catalog
       </div>
       {all && rows.length > 0 && (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <Card>
-            <SectionTitle aside="mọi NCC, mọi công ty">Giá trị báo nợ lớn nhất</SectionTitle>
-            <ul className="flex flex-col gap-2 text-sm">
-              {top.map((t) => (
-                <li key={t.name + t.unit} className="flex justify-between gap-2">
-                  {t.id ? (
-                    <Link href={`/khoi-luong?vt=${t.id}`} className="line-clamp-2 min-w-0 text-[var(--link)] hover:underline">
-                      {t.name}
-                    </Link>
-                  ) : (
-                    <span className="line-clamp-2 min-w-0">{t.name}</span>
-                  )}
-                  <span className="num shrink-0 text-right">
-                    <b>{formatNumber(Math.round(t.amount))}</b>
-                    <span className="block text-xs text-[var(--muted)]">
-                      {q3(t.qty)} {t.unit}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+          <Card className="lg:col-span-2">
+            <SectionTitle aside={nccAll.length > TOP_NCC ? `${formatNumber(TOP_NCC)}/${formatNumber(nccAll.length)} NCC` : `${formatNumber(nccAll.length)} NCC`}>
+              Giá trị báo nợ theo NCC
+            </SectionTitle>
+            <div className="-mx-4 overflow-x-auto px-4">
+              <table className="w-full min-w-[420px] text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--line)] text-left text-xs text-[var(--muted)]">
+                    <th className="py-2 pr-3 font-medium">Nhà cung cấp</th>
+                    {cols.map((c) => (
+                      <th key={c.id} className="px-2 py-2 text-right font-medium whitespace-nowrap" title={c.name}>
+                        <Link href={`/khoi-luong?cty=${c.id}`} className="hover:underline">
+                          {c.code}
+                        </Link>
+                      </th>
+                    ))}
+                    <th className="py-2 pl-2 text-right font-medium">Tổng</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {nccTop.map((n) => (
+                    <tr key={n.id ?? n.name} className="border-b border-[var(--line)] last:border-0">
+                      <td className="max-w-[16rem] py-2 pr-3">
+                        {n.id ? (
+                          <Link href={`/khoi-luong?ncc=${n.id}`} className="line-clamp-2 text-[var(--link)] hover:underline">
+                            {n.name}
+                          </Link>
+                        ) : (
+                          <span className="line-clamp-2">{n.name}</span>
+                        )}
+                      </td>
+                      {cols.map((c) => (
+                        <td key={c.id} className="num px-2 py-2 text-right whitespace-nowrap">
+                          {money(n.byCompany.get(c.id))}
+                        </td>
+                      ))}
+                      <td className="num py-2 pl-2 text-right font-semibold whitespace-nowrap">{money(n.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-[var(--line)] font-semibold">
+                    <td className="py-2 pr-3">Tổng {nccAll.length > TOP_NCC ? `(${formatNumber(nccAll.length)} NCC)` : ""}</td>
+                    {cols.map((c) => (
+                      <td key={c.id} className="num px-2 py-2 text-right whitespace-nowrap">
+                        {money(colTotal.get(c.id))}
+                      </td>
+                    ))}
+                    <td className="num py-2 pl-2 text-right whitespace-nowrap">{formatNumber(Math.round(total))}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </Card>
           <Card>
             <SectionTitle>Vượt hợp đồng nhiều nhất</SectionTitle>

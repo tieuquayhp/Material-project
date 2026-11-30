@@ -48,6 +48,7 @@ function companyOf(s: string): CompanyCode | null {
   if (f === "tv" || f.startsWith("tuvan")) return "TV";
   if (f === "vd" || f.startsWith("viendong")) return "VD";
   if (f === "mt" || f.startsWith("mientrung")) return "MT";
+  if (f === "bdh" || f.startsWith("bandieuhanh")) return "BDH";
   return null;
 }
 
@@ -196,7 +197,7 @@ export async function buildPayload(entries: SourceEntry[], fileName: string): Pr
     warnings,
   };
   if (!COMPANIES.some((c) => picked.has(`bao_no_${c}`)))
-    throw new TrackingFileError("TRACKING_NO_FILES", "cần ít nhất một file tracking_bao_no_TV/VD/MT");
+    throw new TrackingFileError("TRACKING_NO_FILES", "cần ít nhất một file tracking_bao_no_TV/VD/MT/BDH");
 
   for (const [key, f] of [...picked].sort(([a], [b]) => a.localeCompare(b))) {
     const name = baseName(f.path);

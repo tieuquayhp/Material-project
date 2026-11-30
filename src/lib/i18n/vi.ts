@@ -55,7 +55,7 @@ export const vi = {
       "Đang được dùng trong phiếu hoặc đơn đặt hàng nên không xoá được, hãy bỏ chọn Đang dùng",
     ROLE_SYSTEM: "Vai trò mặc định của hệ thống không xoá được",
     ROLE_IN_USE: "Vai trò đang gán cho người dùng nên không xoá được, hãy bỏ vai trò khỏi người dùng trước",
-    TRACKING_NO_FILES: "Không tìm thấy file tracking báo nợ (tracking_bao_no_TV/VD/MT) trong dữ liệu đã chọn",
+    TRACKING_NO_FILES: "Không tìm thấy file tracking báo nợ (tracking_bao_no_TV/VD/MT/BDH) trong dữ liệu đã chọn",
     TRACKING_BAD_COLUMNS: "File tracking thiếu cột bắt buộc",
     TRACKING_DUPLICATE_EVENT: "File lần cấp hàng có lần cấp trùng nhau cho cùng NCC và thầu phụ",
     TRACKING_STALE: "Bản xem trước đã hết hạn hoặc đã huỷ, hãy tải lên lại",

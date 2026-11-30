@@ -7,6 +7,7 @@ const KIND_LABEL: Record<string, string> = {
   bao_no_TV: "Báo nợ TV",
   bao_no_VD: "Báo nợ VĐ",
   bao_no_MT: "Báo nợ MT",
+  bao_no_BDH: "Báo nợ BĐH",
   lan_cap: "Lần cấp hàng",
 };
 const kindLabel = (k: string) =>
