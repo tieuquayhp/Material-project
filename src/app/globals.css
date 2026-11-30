@@ -89,3 +89,14 @@ summary::-webkit-details-marker {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Tìm ngay khi gõ (LiveSearchForm): lúc đang tải kết quả, mờ nhẹ phần danh sách, giữ rõ ô tìm kiếm */
+body[data-searching] main > :not(form[role="search"]) {
+  opacity: 0.55;
+  transition: opacity 150ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-searching] main > :not(form[role="search"]) {
+    transition: none;
+  }
+}

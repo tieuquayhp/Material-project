@@ -7,6 +7,7 @@ import { PO_SELECT, type PoRow } from "@/lib/po-data";
 import { Icon } from "@/components/icons";
 import { RequestTabs } from "@/components/request-tabs";
 import { PoStatusBadge } from "@/components/po-status";
+import { LiveSearchForm } from "@/components/live-search-form";
 import {
   Alert,
   Button,
@@ -109,7 +110,7 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
         ))}
       </div>
 
-      <form
+      <LiveSearchForm
         role="search"
         className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-[1fr_minmax(0,18rem)_auto]"
       >
@@ -146,7 +147,7 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
             </Link>
           )}
         </div>
-      </form>
+      </LiveSearchForm>
       <nav aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2">
         {chips.map(([k, label]) => (
           <Link

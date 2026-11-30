@@ -6,6 +6,7 @@ import { formatNumber } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import { RequestTabs } from "@/components/request-tabs";
 import { SUPPLIER_SELECT, type SupplierRow } from "@/components/catalog-fields";
+import { LiveSearchForm } from "@/components/live-search-form";
 import {
   Alert,
   Button,
@@ -64,7 +65,7 @@ export default async function SuppliersPage({
         )}
       </PageHeader>
 
-      <form
+      <LiveSearchForm
         role="search"
         className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3"
       >
@@ -102,7 +103,7 @@ export default async function SuppliersPage({
             Xoá lọc
           </Link>
         )}
-      </form>
+      </LiveSearchForm>
       <p className="num text-sm text-[var(--muted)]" aria-live="polite">
         {formatNumber(rows.length)} nhà cung cấp
       </p>

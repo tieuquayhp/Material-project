@@ -7,6 +7,7 @@ import { CONTRACT_SELECT, KIND_LABEL, STATUS_LABEL, type ContractRow, type Contr
 import { Icon } from "@/components/icons";
 import { RequestTabs } from "@/components/request-tabs";
 import { Alert, Button, EmptyState, LinkButton, PageHeader, RowList, StatusBadge, buttonCls, cx, inputCls, rowLinkCls } from "@/components/ui";
+import { LiveSearchForm } from "@/components/live-search-form";
 
 export const metadata = { title: "Hợp đồng NCC" };
 type SP = Promise<Record<string, string | undefined>>;
@@ -52,7 +53,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: SP
         )}
       </PageHeader>
 
-      <form role="search" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-[1fr_minmax(0,18rem)_auto]">
+      <LiveSearchForm role="search" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-[1fr_minmax(0,18rem)_auto]">
         {tt && <input type="hidden" name="tt" value={tt} />}
         <div className="relative">
           <Icon name="search" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--muted)]" />
@@ -76,7 +77,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: SP
             </Link>
           )}
         </div>
-      </form>
+      </LiveSearchForm>
       <nav aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2">
         {chips.map(([k, label]) => (
           <Link

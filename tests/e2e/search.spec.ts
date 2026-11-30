@@ -1,0 +1,30 @@
+import { expect, test } from "@playwright/test";
+import { login } from "./helpers";
+
+// Tìm ngay khi gõ: không bấm "Lọc" mà danh sách vẫn đổi theo ô tìm kiếm.
+test("gõ vào ô tìm kiếm thì tự lọc, xoá chữ thì trả lại danh sách đầy đủ", async ({ page }) => {
+  await login(page, "admin@e2e.test");
+  await page.goto("/vat-tu");
+  const box = page.getByRole("searchbox", { name: "Tìm vật tư" });
+  const count = page.locator("p[aria-live=polite]").first();
+  const before = await count.innerText();
+
+  await box.pressSequentially("zzzqqq", { delay: 40 });
+  await expect(page).toHaveURL(/[?&]q=zzzqqq/, { timeout: 5000 });
+  await expect(count).toHaveText(/^0 vật tư/);
+  await expect(box).toBeFocused(); // gõ tiếp không bị mất con trỏ
+
+  await box.fill("");
+  await expect(page).not.toHaveURL(/[?&]q=/, { timeout: 5000 });
+  await expect(count).toHaveText(before);
+});
+
+test("nhấn Enter vẫn tìm ngay và về trang 1", async ({ page }) => {
+  await login(page, "admin@e2e.test");
+  await page.goto("/khoi-luong?page=2");
+  const box = page.getByRole("searchbox", { name: "Tìm" });
+  await box.fill("zzzqqq");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/q=zzzqqq/);
+  await expect(page).not.toHaveURL(/page=/);
+});

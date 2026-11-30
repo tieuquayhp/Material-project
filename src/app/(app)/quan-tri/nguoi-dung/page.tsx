@@ -5,6 +5,7 @@ import { Alert, Button, EmptyState, LinkButton, RowList, buttonCls, inputCls, ro
 import { Icon } from "@/components/icons";
 import { AdminShell } from "../admin-guard";
 import { LockedBadge, fmtTime, roleName, type UnitOpt, type UserRow } from "./shared";
+import { LiveSearchForm } from "@/components/live-search-form";
 
 export const metadata = { title: "Quản lý người dùng" };
 
@@ -67,7 +68,7 @@ export default async function UsersPage({ searchParams }: { searchParams: SP }) 
         .
       </p>
 
-      <form className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]" role="search">
+      <LiveSearchForm className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]" role="search">
         <input name="q" defaultValue={q} placeholder="Tìm tên, email, chức vụ" className={inputCls} />
         <select name="cty" defaultValue={cty} className={inputCls} aria-label="Công ty">
           <option value="">Mọi công ty</option>
@@ -99,7 +100,7 @@ export default async function UsersPage({ searchParams }: { searchParams: SP }) 
             </Link>
           )}
         </span>
-      </form>
+      </LiveSearchForm>
 
       {rows.length === 0 ? (
         <EmptyState>{filtered ? "Không có người dùng khớp bộ lọc" : "Chưa có người dùng"}</EmptyState>
