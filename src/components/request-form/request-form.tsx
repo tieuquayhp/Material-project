@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { saveRequest } from "@/lib/actions/requests";
+import { saveRequest, suggestRequestNo } from "@/lib/actions/requests";
 import { kgFromBars } from "@/lib/domain/steel";
 import { requestWarnings, type RequestInput } from "@/lib/domain/request-schema";
 import { formatNumber } from "@/lib/format";
@@ -47,6 +47,8 @@ export function RequestForm({
   const [f, setF] = useState(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [noTouched, setNoTouched] = useState(!!initial.id); // đã tự nhập/sửa số thì không ghi đè bằng gợi ý
+  const [suggested, setSuggested] = useState("");
   const steel = f.formType === "steel";
   const set = <K extends keyof RequestFormInitial>(k: K, v: RequestFormInitial[K]) =>
     setF((x) => ({ ...x, [k]: v }));
@@ -58,7 +60,8 @@ export function RequestForm({
     if (initial.id) return;
     try {
       const saved = localStorage.getItem(DRAFT_KEY);
-      if (saved) setF((x) => ({ ...x, ...JSON.parse(saved) }));
+      // số phiếu luôn lấy gợi ý mới, không khôi phục số cũ trong bản nháp trên máy
+      if (saved) setF((x) => ({ ...x, ...JSON.parse(saved), requestNo: x.requestNo }));
     } catch {}
   }, [initial.id]);
   useEffect(() => {
@@ -67,6 +70,27 @@ export function RequestForm({
       localStorage.setItem(DRAFT_KEY, JSON.stringify(f));
     } catch {}
   }, [f, initial.id]);
+
+  // Gợi ý số phiếu tiếp theo theo công ty + ngày; chỉ điền sẵn khi người dùng chưa tự nhập
+  useEffect(() => {
+    if (!f.companyId || !f.requestDate) return;
+    let stale = false;
+    suggestRequestNo(f.companyId, f.requestDate).then((res) => {
+      if (stale || !res.ok) return;
+      setSuggested(res.data.no);
+      if (!noTouched) setF((x) => ({ ...x, requestNo: res.data.no }));
+    });
+    return () => {
+      stale = true;
+    };
+  }, [f.companyId, f.requestDate, noTouched]);
+
+  const company = catalog.companies.find((c) => c.id === f.companyId);
+  const noPreview = (() => {
+    const n = (f.requestNo ?? "").trim().toUpperCase();
+    if (!n || !company?.number_format) return "";
+    return company.number_format.replace("{n}", n).replace("{suffix}", company.number_suffix ?? "");
+  })();
 
   const materialsByName = useMemo(
     () => new Map(catalog.materials.map((m) => [m.name.toLowerCase(), m])),
@@ -88,6 +112,7 @@ export function RequestForm({
   const input = (): RequestInput => ({
     formType: f.formType,
     companyId: f.companyId,
+    requestNo: f.requestNo ?? "",
     requestDate: f.requestDate,
     roundLabel: f.roundLabel,
     workItemId: f.workItemId || null,
@@ -170,8 +195,25 @@ export function RequestForm({
             ))}
           </select>
         </Field>
-        <Field label="Số phiếu" hint={initial.requestNo ? undefined : "Tự cấp khi lưu"}>
-          <input className={inputCls} value={initial.requestNo ?? "Tự động"} disabled />
+        <Field
+          label="Số phiếu"
+          hint={
+            noPreview
+              ? `Sẽ ghi là ${noPreview}${suggested && f.requestNo !== suggested ? ` · gợi ý: ${suggested}` : ""}`
+              : "Bỏ trống để hệ thống tự cấp"
+          }
+        >
+          <input
+            className={inputCls}
+            inputMode="text"
+            maxLength={9}
+            placeholder={suggested ? `Gợi ý: ${suggested}` : "VD: 12 hoặc 12A"}
+            value={f.requestNo ?? ""}
+            onChange={(e) => {
+              setNoTouched(true);
+              set("requestNo", e.target.value);
+            }}
+          />
         </Field>
         <Field label="Ngày đề nghị *">
           <input

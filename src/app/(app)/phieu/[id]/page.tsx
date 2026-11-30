@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { can, canWriteFor, getMe } from "@/lib/data";
+import { can, canWriteFor, getMe, isAdmin } from "@/lib/data";
 import { NoAccess } from "@/components/no-access";
 import { formatDate, formatNumber } from "@/lib/format";
 import { vi } from "@/lib/i18n/vi";
@@ -156,6 +156,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
         status={r.status}
         canEdit={isDraft && !!canWrite}
         canSubmit={isDraft && !!canWrite}
+        canDelete={isAdmin(me)}
         canCancel={!!canWrite && ["draft", "in_review", "approved"].includes(r.status)}
         approver={
           isApprover

@@ -32,7 +32,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
         lockCompany={!allCompanies(me)}
         initial={{
           id: r.id,
-          requestNo: r.request_no,
+          requestNo: `${r.request_no_seq}${r.request_no_variant ?? ""}`,
           formType: r.form_type,
           companyId: r.company_id,
           requestDate: r.request_date,
