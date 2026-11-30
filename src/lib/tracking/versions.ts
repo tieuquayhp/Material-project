@@ -1,11 +1,11 @@
 /** Nhận diện loại file tracking và chọn phiên bản mới nhất (research R1, contracts/tracking-import.md §1). */
 
-export type FileKind = "bao_no_TV" | "bao_no_VD" | "bao_no_MT" | "lan_cap" | "ncc_info" | "danh_muc" | "ncc_index";
+export type FileKind = "bao_no_TV" | "bao_no_VD" | "bao_no_MT" | "bao_no_BDH" | "lan_cap" | "ncc_info" | "danh_muc" | "ncc_index";
 
 export type Classified = { kind: FileKind; key: string; ncc?: string; version: number };
 
 const RULES: { re: RegExp; kind: (m: RegExpMatchArray) => FileKind; ncc?: number; ver: number }[] = [
-  { re: /^tracking_bao_no_(TV|VD|MT)(_v(\d+))?\.csv$/i, kind: (m) => `bao_no_${m[1].toUpperCase()}` as FileKind, ver: 3 },
+  { re: /^tracking_bao_no_(TV|VD|MT|BDH)(_v(\d+))?\.csv$/i, kind: (m) => `bao_no_${m[1].toUpperCase()}` as FileKind, ver: 3 },
   { re: /^tracking_lan_cap_hang_thau_phu(_v(\d+))?\.csv$/i, kind: () => "lan_cap", ver: 2 },
   { re: /^ncc_info_(.+?)(_v(\d+))?\.json$/i, kind: () => "ncc_info", ncc: 1, ver: 3 },
   { re: /^danh_muc_vat_tu_(.+?)(_v(\d+))?\.json$/i, kind: () => "danh_muc", ncc: 1, ver: 3 },

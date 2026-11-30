@@ -65,6 +65,16 @@ describe("buildPayload", () => {
     expect(p.warnings.filter((w) => w.code === "seq_gap")).toHaveLength(1);
   });
 
+  it("file Ban điều hành (BDH) được đọc như một công ty; lần cấp 'Ban điều hành' cũng nhận ra", async () => {
+    const hdr = "so_dot,ma_ncc,ten_ncc,ten_vat_tu,ngay_lap_ho_so,khoiluong_ky_nay,khoiluong_luy_ke,gia_tri_ky_nay,gia_tri_luy_ke\n";
+    const p = await buildPayload(
+      mem({ "tracking_bao_no_BDH_v2.csv": hdr + "2,AnThinh,An Thinh,Đá mi,07/09/2026,5,5,3909090,3909090\n" }),
+      "x",
+    );
+    expect(p.debitLines).toHaveLength(1);
+    expect(p.debitLines[0]).toMatchObject({ company: "BDH", maNcc: "AnThinh", amountPeriod: 3909090 });
+  });
+
   it("thiếu cột bắt buộc → TRACKING_BAD_COLUMNS nêu file và cột", async () => {
     const run = buildPayload(mem({ "tracking_bao_no_MT_v3.csv": "so_dot,ma_ncc\n1,A\n" }), "x");
     await expect(run).rejects.toBeInstanceOf(TrackingFileError);

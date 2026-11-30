@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const COMPANIES = ["TV", "VD", "MT"] as const;
+export const COMPANIES = ["TV", "VD", "MT", "BDH"] as const;
 export type CompanyCode = (typeof COMPANIES)[number];
 
 /** Cột của từng loại file tracking (khai báo một chỗ) */

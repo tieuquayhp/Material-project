@@ -210,7 +210,9 @@ function MaterialStats({
   const cnt = (f: string) => rows.filter((r) => r.flag === f).length;
   const total = rows.reduce((a, r) => a + r.amount_cum, 0);
   // giá trị báo nợ lũy kế theo NCC, tách theo từng công ty; NCC giá trị lớn nhất xếp trước
-  const cols = companies.filter((c) => rows.some((r) => r.company_id === c.id));
+  const ORDER = ["TV", "VD", "MT", "BDH"]; // Tư vấn, Viễn Đông, Miền Trung, Ban điều hành
+  const rank = (code: string) => (ORDER.includes(code) ? ORDER.indexOf(code) : ORDER.length);
+  const cols = companies.filter((c) => rows.some((r) => r.company_id === c.id)).sort((a, b) => rank(a.code) - rank(b.code) || a.code.localeCompare(b.code));
   const byNcc = new Map<string, { name: string; code: string | null; id: string | null; total: number; byCompany: Map<string, number> }>();
   const colTotal = new Map<string, number>();
   rows.forEach((r) => {

@@ -5,6 +5,7 @@ describe("classify", () => {
   it("nhận diện 5 loại", () => {
     expect(classify("tracking_bao_no_TV_v72.csv")).toMatchObject({ kind: "bao_no_TV", version: 72 });
     expect(classify("TRACKING_BAO_NO_vd.csv")).toMatchObject({ kind: "bao_no_VD", version: 1 });
+    expect(classify("tracking_bao_no_BDH_v2.csv")).toMatchObject({ kind: "bao_no_BDH", version: 2 });
     expect(classify("tracking_lan_cap_hang_thau_phu_v26.csv")).toMatchObject({ kind: "lan_cap", version: 26 });
     expect(classify("ncc_info_AnNam.json")).toMatchObject({ kind: "ncc_info", ncc: "AnNam", key: "ncc_info:AnNam" });
     expect(classify("danh_muc_vat_tu_Ha_Thanh_v3.json")).toMatchObject({ kind: "danh_muc", ncc: "Ha_Thanh", version: 3 });
