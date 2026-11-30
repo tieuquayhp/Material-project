@@ -17,6 +17,7 @@ export function LiveSearchForm(props: ComponentProps<"form">) {
   const formRef = useRef<HTMLFormElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const composing = useRef(false);
+  const guard = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     document.body.toggleAttribute("data-searching", pending);
@@ -29,7 +30,13 @@ export function LiveSearchForm(props: ComponentProps<"form">) {
     if (input && document.activeElement !== input) input.value = params.get("q") ?? "";
   }, [params]);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(guard.current);
+    },
+    [],
+  );
 
   function go() {
     const form = formRef.current;
@@ -40,11 +47,18 @@ export function LiveSearchForm(props: ComponentProps<"form">) {
     });
     const qs = next.toString();
     if (qs === params.toString()) return;
-    startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
+    const target = qs ? `${pathname}?${qs}` : pathname;
+    startTransition(() => router.replace(target, { scroll: false }));
+    // Dự phòng: nếu chuyển trang mềm bị treo (RSC bị huỷ/không về), sau 3 giây chuyển trang thường để không bao giờ "tìm không ra phản hồi"
+    clearTimeout(guard.current);
+    guard.current = setTimeout(() => {
+      if (window.location.pathname + window.location.search !== target) window.location.assign(target);
+    }, 3000);
   }
 
   function schedule() {
     clearTimeout(timer.current);
+    clearTimeout(guard.current); // người dùng còn đang gõ: bỏ dự phòng cũ, go() sau đó sẽ đặt lại
     timer.current = setTimeout(go, DEBOUNCE_MS);
   }
 
