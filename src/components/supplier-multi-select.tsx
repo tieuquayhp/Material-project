@@ -3,13 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { cx, inputCls } from "@/components/ui";
 
+/** Trang có thể bị dựng lại khi địa chỉ đổi: giữ danh sách đang mở trong vài giây sau lần tick gần nhất */
+let keepOpenUntil = 0;
+
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
 
 /** Chọn nhiều nhà cung cấp bằng hộp kiểm (name="ncc" lặp lại → ?ncc=a&ncc=b). Nằm trong LiveSearchForm
  *  nên tick/bỏ tick là danh sách tự lọc lại. Ô tìm trong danh sách không có name nên không vào địa chỉ. */
 export function SupplierMultiSelect({ suppliers, value }: { suppliers: { id: string; name: string }[]; value: string[] }) {
   const [sel, setSel] = useState<string[]>(value);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => Date.now() < keepOpenUntil);
   const [filter, setFilter] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const lastProp = useRef(value.join(","));
@@ -73,6 +76,7 @@ export function SupplierMultiSelect({ suppliers, value }: { suppliers: { id: str
           />
           {sel.length > 0 && (
             <button type="button" onClick={() => {
+                keepOpenUntil = Date.now() + 5000;
                 setSel([]);
                 // Bỏ chọn không phát sự kiện input: báo cho LiveSearchForm biết để lọc lại
                 setTimeout(() => box.current?.querySelector("input[type=checkbox]")?.dispatchEvent(new Event("input", { bubbles: true })), 0);
@@ -90,7 +94,10 @@ export function SupplierMultiSelect({ suppliers, value }: { suppliers: { id: str
                   name="ncc"
                   value={s.id}
                   checked={sel.includes(s.id)}
-                  onChange={(e) => setSel((cur) => (e.target.checked ? [...cur, s.id] : cur.filter((x) => x !== s.id)))}
+                  onChange={(e) => {
+                    keepOpenUntil = Date.now() + 5000;
+                    setSel((cur) => (e.target.checked ? [...cur, s.id] : cur.filter((x) => x !== s.id)));
+                  }}
                   className="mt-0.5 size-4 shrink-0"
                 />
                 <span>{s.name}</span>
