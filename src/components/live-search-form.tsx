@@ -1,0 +1,78 @@
+"use client";
+import { useEffect, useRef, useTransition, type ComponentProps } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
+const DEBOUNCE_MS = 300;
+
+/** Form lọc GET nhưng tìm ngay khi gõ: ô tìm kiếm (name="q") đổi thì sau 0,3 giây tự cập nhật địa chỉ trang
+ *  (giữ nguyên các bộ lọc khác, về trang 1) và danh sách tải lại, không cần bấm "Lọc".
+ *  - Gõ tiếng Việt kiểu Telex/VNI: không tìm khi đang ghép dấu (composition), tránh tìm giữa chừng.
+ *  - Nhấn Enter hoặc nút "Lọc" vẫn chạy như cũ. Con trỏ giữ nguyên vì ô nhập không bị dựng lại.
+ *  - Khi đang tải, nội dung trang mờ nhẹ (thuộc tính data-searching trên <body>, xem globals.css). */
+export function LiveSearchForm(props: ComponentProps<"form">) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [pending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const composing = useRef(false);
+
+  useEffect(() => {
+    document.body.toggleAttribute("data-searching", pending);
+    return () => document.body.removeAttribute("data-searching");
+  }, [pending]);
+
+  // "Xoá lọc", nút Back… đổi địa chỉ từ bên ngoài: đồng bộ lại ô tìm kiếm nếu người dùng không đang gõ
+  useEffect(() => {
+    const input = formRef.current?.querySelector<HTMLInputElement>('input[name="q"]');
+    if (input && document.activeElement !== input) input.value = params.get("q") ?? "";
+  }, [params]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function go() {
+    const form = formRef.current;
+    if (!form) return;
+    const next = new URLSearchParams();
+    new FormData(form).forEach((v, k) => {
+      if (typeof v === "string" && v.trim() !== "") next.append(k, v);
+    });
+    const qs = next.toString();
+    if (qs === params.toString()) return;
+    startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
+  }
+
+  function schedule() {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(go, DEBOUNCE_MS);
+  }
+
+  return (
+    <form
+      {...props}
+      ref={formRef}
+      onInput={(e) => {
+        props.onInput?.(e);
+        const t = e.target as HTMLInputElement;
+        if (t.name === "q" && !composing.current) schedule();
+      }}
+      onCompositionStart={(e) => {
+        props.onCompositionStart?.(e);
+        composing.current = true;
+      }}
+      onCompositionEnd={(e) => {
+        props.onCompositionEnd?.(e);
+        composing.current = false;
+        if ((e.target as HTMLInputElement).name === "q") schedule();
+      }}
+      onSubmit={(e) => {
+        props.onSubmit?.(e);
+        if (e.defaultPrevented) return;
+        e.preventDefault(); // Enter / nút Lọc: áp ngay, không đợi
+        clearTimeout(timer.current);
+        go();
+      }}
+    />
+  );
+}

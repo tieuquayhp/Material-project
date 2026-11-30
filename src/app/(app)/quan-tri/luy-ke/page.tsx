@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { BaselineImport } from "@/components/baseline-import";
 import { Alert, Button, Card, EmptyState, buttonCls, inputCls } from "@/components/ui";
 import { AdminShell } from "../admin-guard";
+import { LiveSearchForm } from "@/components/live-search-form";
 
 export const metadata = { title: "Lũy kế vật tư" };
 
@@ -89,7 +90,7 @@ export default async function BaselinesPage({ searchParams }: { searchParams: SP
         <BaselineImport />
       </Card>
 
-      <form
+      <LiveSearchForm
         role="search"
         className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-[1fr_10rem_auto_auto]"
       >
@@ -135,7 +136,7 @@ export default async function BaselinesPage({ searchParams }: { searchParams: SP
             </Link>
           )}
         </div>
-      </form>
+      </LiveSearchForm>
       <p className="num text-sm text-[var(--muted)]" aria-live="polite">
         {formatNumber(rows.length)} dòng{filtered ? ` / ${formatNumber(all.length)}` : ""}
       </p>

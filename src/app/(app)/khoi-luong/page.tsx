@@ -7,6 +7,7 @@ import { FLAG_LABEL, loadVolume, parseVolumeFilter, volumeQuery, type VolumeFlag
 import { Icon } from "@/components/icons";
 import { MobileFilters } from "@/components/mobile-filters";
 import { Alert, Button, Card, EmptyState, PageHeader, SectionTitle, StatusBadge, buttonCls, cx, inputCls } from "@/components/ui";
+import { LiveSearchForm } from "@/components/live-search-form";
 
 export const metadata = { title: "Khối lượng" };
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -90,7 +91,7 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
         })}
       </div>
 
-      <form role="search" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-2 lg:grid-cols-4">
+      <LiveSearchForm role="search" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-2 lg:grid-cols-4">
         {f.vt && <input type="hidden" name="vt" value={f.vt} />}
         <input name="q" type="search" defaultValue={f.q} placeholder="Tìm NCC, vật tư…" className={inputCls} aria-label="Tìm" />
         <MobileFilters active={[f.ncc, f.cty, f.hd, f.co, f.tu, f.den].filter(Boolean).length}>
@@ -149,7 +150,7 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
             </Link>
           )}
         </div>
-      </form>
+      </LiveSearchForm>
       {period && (
         <Alert tone="warn">
           Đang lọc kỳ {f.tu ? formatDate(f.tu) : "…"} – {f.den ? formatDate(f.den) : "…"}: “Trong kỳ” là khối lượng phát sinh trong kỳ, “Lũy kế” tính

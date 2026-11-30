@@ -7,6 +7,7 @@ import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
 import { RequestTabs } from "@/components/request-tabs";
 import { MobileFilters } from "@/components/mobile-filters";
+import { LiveSearchForm } from "@/components/live-search-form";
 import {
   Alert,
   Button,
@@ -111,7 +112,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
         )}
       </PageHeader>
 
-      <form
+      <LiveSearchForm
         role="search"
         className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-4 lg:grid-cols-7"
       >
@@ -191,7 +192,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
             {formatNumber(count ?? 0)} phiếu
           </span>
         </div>
-      </form>
+      </LiveSearchForm>
 
       {error && <Alert>{vi.errors.UNKNOWN}</Alert>}
       {rows.length === 0 ? (

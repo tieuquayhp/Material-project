@@ -5,6 +5,7 @@ import { NoAccess } from "@/components/no-access";
 import { formatNumber } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import { RequestTabs } from "@/components/request-tabs";
+import { LiveSearchForm } from "@/components/live-search-form";
 import {
   Alert,
   Button,
@@ -91,7 +92,7 @@ export default async function MaterialsCatalogPage({ searchParams }: { searchPar
         )}
       </PageHeader>
 
-      <form
+      <LiveSearchForm
         role="search"
         className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-[1fr_minmax(0,18rem)_auto]"
       >
@@ -127,7 +128,7 @@ export default async function MaterialsCatalogPage({ searchParams }: { searchPar
             </Link>
           )}
         </div>
-      </form>
+      </LiveSearchForm>
       <p className="num text-sm text-[var(--muted)]" aria-live="polite">
         {formatNumber(rows.length)} vật tư
         {filtered ? ` / ${formatNumber(all.length)}` : ""} · {formatNumber(sups?.length ?? 0)} nhà
