@@ -69,7 +69,7 @@ export function LiveSearchForm(props: ComponentProps<"form">) {
       onInput={(e) => {
         props.onInput?.(e);
         const t = e.target as HTMLInputElement;
-        if (t.name === "q" && !composing.current) schedule();
+        if ((t.name === "q" && !composing.current) || (t.type === "checkbox" && t.name)) schedule();
       }}
       onCompositionStart={(e) => {
         props.onCompositionStart?.(e);

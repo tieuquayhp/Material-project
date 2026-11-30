@@ -7,6 +7,7 @@ import { FLAG_LABEL, loadVolume, parseVolumeFilter, volumeQuery, type VolumeFlag
 import { Icon } from "@/components/icons";
 import { MobileFilters } from "@/components/mobile-filters";
 import { Alert, Button, Card, EmptyState, PageHeader, SectionTitle, StatusBadge, buttonCls, cx, inputCls } from "@/components/ui";
+import { SupplierMultiSelect } from "@/components/supplier-multi-select";
 import { LiveSearchForm } from "@/components/live-search-form";
 
 export const metadata = { title: "Khối lượng" };
@@ -94,15 +95,8 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
       <LiveSearchForm role="search" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-2 lg:grid-cols-4">
         {f.vt && <input type="hidden" name="vt" value={f.vt} />}
         <input name="q" type="search" defaultValue={f.q} placeholder="Tìm NCC, vật tư…" className={inputCls} aria-label="Tìm" />
-        <MobileFilters active={[f.ncc, f.cty, f.hd, f.co, f.tu, f.den].filter(Boolean).length}>
-          <select name="ncc" defaultValue={f.ncc} className={inputCls} aria-label="Nhà cung cấp">
-            <option value="">Mọi nhà cung cấp</option>
-            {(sups.data ?? []).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+        <MobileFilters active={[f.ncc.length > 0, f.cty, f.hd, f.co, f.tu, f.den].filter(Boolean).length}>
+          <SupplierMultiSelect suppliers={sups.data ?? []} value={f.ncc} />
           {seesAll && (
             <select name="cty" defaultValue={f.cty} className={inputCls} aria-label="Công ty">
               <option value="">Mọi công ty</option>
