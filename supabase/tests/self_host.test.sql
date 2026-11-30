@@ -29,6 +29,24 @@ do $$ begin
   assert (select last_sign_in_at from auth.users where email = 'lap.tv@test') > now() - interval '1 minute', 'ghi lần đăng nhập';
 end $$;
 
+-- hash cũ (bcrypt cost 6) được băm lại cost 12 sau lần đăng nhập đúng; vẫn đăng nhập được, sai vẫn bị từ chối
+do $$ declare r record; begin
+  assert (select encrypted_password like '$2a$12$%' from auth.users where email = 'lap.tv@test'), 'băm lại cost 12 sau đăng nhập';
+  assert (select encrypted_password like '$2a$06$%' from auth.users where email = 'admin@test'), 'chưa đăng nhập thì giữ nguyên hash cũ';
+  select * into r from public.app_login('lap.tv@test', 'Mk-123456');
+  assert r.status = 'OK', 'đăng nhập lại sau khi băm lại';
+  select * into r from public.app_login('lap.tv@test', 'sai');
+  assert r.status = 'INVALID', 'sai mật khẩu sau khi băm lại';
+end $$;
+-- tạo/đổi mật khẩu qua admin dùng cost 12
+do $$ declare uid uuid; begin
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a9', true);
+  -- chạy dưới quyền chủ (reset role ở trên); kiểm tra trực tiếp định nghĩa hàm
+  assert position('gen_salt(''bf'', 12)' in pg_get_functiondef('public.admin_set_password(uuid,text)'::regprocedure)) > 0, 'admin_set_password cost 12';
+  assert position('gen_salt(''bf'', 12)' in pg_get_functiondef(
+    (select p.oid from pg_proc p where p.proname = 'admin_create_user' and p.pronamespace = 'public'::regnamespace))) > 0, 'admin_create_user cost 12';
+end $$;
+
 -- sai 10 lần → khoá tạm, kể cả khi nhập đúng
 set role anon;
 do $$ declare r record; begin
