@@ -25,9 +25,18 @@ export function LiveSearchForm(props: ComponentProps<"form">) {
   }, [pending]);
 
   // "Xoá lọc", nút Back… đổi địa chỉ từ bên ngoài: đồng bộ lại ô tìm kiếm nếu người dùng không đang gõ
+  const mounted = useRef(false);
   useEffect(() => {
     const input = formRef.current?.querySelector<HTMLInputElement>('input[name="q"]');
-    if (input && document.activeElement !== input) input.value = params.get("q") ?? "";
+    if (!input) return;
+    if (!mounted.current) {
+      // Lần đầu (vừa hydrate): chữ đã gõ trước khi trang sẵn sàng chưa phát sự kiện input → áp dụng ngay, đừng ghi đè
+      mounted.current = true;
+      if (input.value !== (params.get("q") ?? "")) schedule();
+      return;
+    }
+    if (document.activeElement !== input) input.value = params.get("q") ?? "";
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
   useEffect(

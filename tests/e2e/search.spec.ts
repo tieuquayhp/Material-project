@@ -33,6 +33,7 @@ test("nhấn Enter vẫn tìm ngay và về trang 1", async ({ page }) => {
 test("tick nhiều nhà cung cấp thì tự lọc, bỏ chọn thì về tất cả", async ({ page }) => {
   await login(page, "admin@e2e.test");
   await page.goto("/khoi-luong");
+  await page.waitForLoadState("networkidle"); // chờ trang hydrate xong rồi mới bấm
   const btn = page.getByRole("button", { name: "Nhà cung cấp" });
   await expect(btn).toContainText("Mọi nhà cung cấp");
   await btn.click();
