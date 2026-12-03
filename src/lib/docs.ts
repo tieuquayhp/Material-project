@@ -10,6 +10,7 @@ export const DOC_CFG = {
     dateLabel: "Ngày đến",
     unitLabel: "Đơn vị phát hành",
     fileFk: "incoming_id",
+    cols: "id, no, code, content, received_date, issuer, issued_date",
   },
   di: {
     label: "Văn bản đi",
@@ -18,6 +19,7 @@ export const DOC_CFG = {
     dateLabel: "Ngày phát hành",
     unitLabel: "Nơi nhận",
     fileFk: "outgoing_id",
+    cols: "id, no, code, content, issued_date, recipients",
   },
 } as const;
 

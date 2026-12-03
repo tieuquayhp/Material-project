@@ -13,7 +13,7 @@ export default async function DocPage({ params }: { params: Promise<{ kind: stri
   const cfg = DOC_CFG[kind];
   const sb = await supabaseServer();
   const [{ data: row }, { data: files }, canWrite, { data: opts }] = await Promise.all([
-    sb.from(cfg.table).select("id, no, code, content, received_date, issuer, issued_date, recipients").eq("id", id).maybeSingle(),
+    sb.from(cfg.table).select(cfg.cols).eq("id", id).maybeSingle(),
     sb.from("doc_files").select(DOC_FILE_COLS).eq(cfg.fileFk, id).is("deleted_at", null).order("uploaded_at"),
     canWriteDocs(),
     sb.from("doc_options").select("value").eq("kind", kind).order("value"),
