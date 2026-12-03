@@ -24,7 +24,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
-        title={<span className="num">Sửa phiếu {r.request_no}</span>}
+        title={<span className="num">Sửa phiếu {r.request_no ?? ""}</span>}
         back={{ href: `/phieu/${r.id}`, label: "Về phiếu" }}
       />
       <RequestForm
@@ -32,7 +32,6 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
         lockCompany={!allCompanies(me)}
         initial={{
           id: r.id,
-          requestNo: `${r.request_no_seq}${r.request_no_variant ?? ""}`,
           formType: r.form_type,
           companyId: r.company_id,
           requestDate: r.request_date,

@@ -17,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const base = toExportRequest(r, {}, []);
     const pdf = await renderRequestPdf({ ...base, formType: r.form_type, approvals });
-    const name = `PDN_${r.request_no.replace(/[\\/:*?"<>|\s]+/g, "-")}_${r.request_date.replaceAll("-", "")}.pdf`;
+    const name = `PDN_${(r.request_no ?? "chua-co-so").replace(/[\\/:*?"<>|\s]+/g, "-")}_${r.request_date.replaceAll("-", "")}.pdf`;
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         "Content-Type": "application/pdf",

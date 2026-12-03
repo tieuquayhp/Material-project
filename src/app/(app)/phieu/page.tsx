@@ -23,7 +23,7 @@ import {
 
 type Row = {
   id: string;
-  request_no: string;
+  request_no: string | null;
   request_date: string;
   status: keyof typeof vi.status;
   form_type: keyof typeof vi.formType;
@@ -214,7 +214,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
               <Link href={`/phieu/${r.id}`} className={rowLinkCls}>
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <p className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="num font-semibold">{r.request_no}</span>
+                    <span className="num font-semibold">{r.request_no ?? "chưa có số"}</span>
                     <span className="text-xs text-[var(--muted)]">
                       <span className="sm:hidden">{r.companies?.code}</span>
                       <span className="hidden sm:inline">{r.companies?.name}</span> ·{" "}

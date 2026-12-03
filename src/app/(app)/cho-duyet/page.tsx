@@ -8,7 +8,7 @@ import { Alert, EmptyState, PageHeader, RowList, rowLinkCls } from "@/components
 
 type Row = {
   id: string;
-  request_no: string;
+  request_no: string | null;
   request_date: string;
   form_type: keyof typeof vi.formType;
   company_id: string;
@@ -40,7 +40,7 @@ export default async function PendingPage() {
               <Link href={`/phieu/${r.id}`} className={rowLinkCls}>
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <p className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="num font-semibold">{r.request_no}</span>
+                    <span className="num font-semibold">{r.request_no ?? "chưa có số"}</span>
                     <span className="text-xs text-[var(--muted)]">
                       {cname.get(r.company_id)} · {vi.formType[r.form_type]}
                     </span>

@@ -53,6 +53,7 @@ export type Perm =
   | "requests.view"
   | "requests.write"
   | "requests.approve"
+  | "requests.number"
   | "po.view"
   | "po.write"
   | "materials.view"

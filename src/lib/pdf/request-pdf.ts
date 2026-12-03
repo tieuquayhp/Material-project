@@ -36,7 +36,7 @@ function header(req: PdfRequest): Content[] {
         { width: "40%", stack: [
           { text: `CÔNG TY ${req.companyName.toUpperCase()}`, bold: true, alignment: "center" },
           { canvas: [{ type: "line", x1: 60, y1: 2, x2: 160, y2: 2, lineWidth: 0.7 }], alignment: "center", margin: [0, 0, 0, 2] },
-          { text: `Số: ${req.requestNo}`, alignment: "center" },
+          { text: `Số: ${req.requestNo || "......"}`, alignment: "center" },
         ] },
         { width: "*", stack: [
           { text: TEXT.nation, bold: true, alignment: "center" },
@@ -167,7 +167,7 @@ export function requestPdfDefinition(req: PdfRequest): TDocumentDefinitions {
     pageOrientation: steel ? "landscape" : "portrait",
     pageMargins: steel ? [24, 20, 24, 20] : [28, 28, 28, 28],
     defaultStyle: { font: "Times", fontSize: steel ? 9.5 : 11, lineHeight: steel ? 1.05 : 1.1 },
-    info: { title: `Phiếu đề nghị ${req.requestNo}`, author: "BDCC" },
+    info: { title: `Phiếu đề nghị ${req.requestNo || ""}`.trim(), author: "BDCC" },
     content: [
       ...header(req),
       steel ? steelTable(req.lines) : otherTable(req.lines),

@@ -15,7 +15,6 @@ export async function saveRequest(id: string | null, input: RequestInput): Promi
     request: {
       form_type: r.formType,
       company_id: r.companyId,
-      request_no: r.requestNo,
       request_date: r.requestDate,
       round_label: r.roundLabel,
       work_item_id: r.workItemId ?? "",
@@ -47,7 +46,7 @@ export async function saveRequest(id: string | null, input: RequestInput): Promi
   const { data, error } = await sb.rpc("save_request", { p_id: id, p: payload });
   if (error) return fromDbError(error);
   revalidatePath("/phieu");
-  return ok({ id: data.id as string, requestNo: data.request_no as string });
+  return ok({ id: data.id as string, requestNo: (data.request_no as string | null) ?? "" });
 }
 
 async function rpc(fn: string, args: Record<string, unknown>, id: string): Promise<ActionResult<null>> {
@@ -81,14 +80,18 @@ export async function signOut() {
   redirect("/dang-nhap");
 }
 
-/** Gợi ý số phiếu tiếp theo của công ty (chỉ gợi ý, người dùng tự quyết định số cuối cùng) */
-export async function suggestRequestNo(companyId: string, date: string): Promise<ActionResult<{ no: string }>> {
-  if (!/^[0-9a-f-]{36}$/i.test(companyId) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail("VALIDATION");
+/** Vào số + ngày chính thức cho phiếu đã duyệt xong — chỉ người có quyền "Vào số phiếu" (kiểm tra lại trong hàm DB). */
+export async function setRequestNumber(id: string, no: string, date: string): Promise<ActionResult<null>> {
+  const n = no.trim().toUpperCase();
+  if (!/^[0-9]{1,6}[A-Z]{0,3}$/.test(n)) return fail("INVALID_REQUEST_NO");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail("VALIDATION", "Chưa chọn ngày phiếu");
   const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("peek_request_no", { p_company: companyId, p_date: date });
+  const { error } = await sb.rpc("set_request_number", { p_id: id, p_no: n, p_date: date });
   if (error) return fromDbError(error);
-  const row = (Array.isArray(data) ? data[0] : data) as { seq: number } | undefined;
-  return ok({ no: row ? String(row.seq) : "" });
+  revalidatePath("/phieu");
+  revalidatePath(`/phieu/${id}`);
+  revalidatePath("/don-dat-hang");
+  return ok(null);
 }
 
 /** Xoá phiếu — chỉ Quản trị (kiểm tra lại trong hàm DB). Dòng vật tư, bước duyệt, mục đính kèm xoá theo; file gốc vẫn nằm trong kho lưu trữ. */

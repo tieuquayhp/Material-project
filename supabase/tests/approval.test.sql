@@ -76,7 +76,7 @@ select (public.save_request(null, jsonb_build_object(
 ))).id;
 reset role;
 do $$ begin
-  assert (select request_no from public.requests where id = (select id from t_new)) = '1/BĐMT', 'số phiếu MT sai';
+  assert (select request_no from public.requests where id = (select id from t_new)) is null, 'phiếu mới phải chưa có số';
   assert (select kg_requested from public.request_lines where request_id = (select id from t_new)) = 3327, 'kg sai';
 end $$;
 -- người lập VD không sửa được phiếu MT

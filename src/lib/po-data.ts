@@ -28,7 +28,7 @@ export type PoRow = {
   created_at: string;
   suppliers: { id: string; code: string | null; name: string } | null;
   companies: { name: string } | null;
-  requests: { id: string; request_no: string; status: string } | null;
+  requests: { id: string; request_no: string | null; status: string } | null;
   purchase_order_lines: PoLine[];
 };
 export const PO_SELECT =
@@ -93,7 +93,7 @@ export async function loadPoFormData(requestId: string | null, excludePoId: stri
       };
       request = {
         id: r.id,
-        no: r.request_no,
+        no: r.request_no ?? "chưa có số",
         status: r.status,
         companyId: r.company_id,
         company: (r.companies as unknown as { name: string } | null)?.name ?? "",

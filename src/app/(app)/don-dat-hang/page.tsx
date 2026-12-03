@@ -205,7 +205,7 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
                     <p className="num text-xs text-[var(--muted)]">
                       Đặt {formatDate(o.order_date)}
                       {o.expected_date ? ` · giao ${formatDate(o.expected_date)}` : ""}
-                      {o.requests ? ` · PĐN ${o.requests.request_no}` : ""}
+                      {o.requests ? ` · PĐN ${o.requests.request_no ?? "chưa có số"}` : ""}
                       {o.status !== "cancelled" ? ` · đã nhận ${pct}%` : ""}
                     </p>
                   </div>

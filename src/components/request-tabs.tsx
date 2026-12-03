@@ -24,5 +24,8 @@ export async function RequestTabs() {
       badge: pending,
     });
   }
+  if (can(me, "requests.number")) {
+    items.splice(1, 0, { href: "/cho-vao-so", label: "Chờ vào số" });
+  }
   return <SubTabs label="Mục quản lý vật tư" items={items} />;
 }

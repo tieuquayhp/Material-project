@@ -7,6 +7,7 @@ import { vi } from "@/lib/i18n/vi";
 import { Icon } from "@/components/icons";
 import { Alert, Card, PageHeader, SectionTitle, StatusBadge } from "@/components/ui";
 import { RequestActions } from "@/components/request-actions";
+import { RequestNumberBox } from "@/components/request-number-box";
 import { AttachmentsPanel } from "@/components/attachments-panel";
 import { ATTACHMENT_COLS, type Attachment } from "@/lib/attachments";
 import { PO_SELECT, type PoRow } from "@/lib/po-data";
@@ -62,7 +63,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
       getMe(),
       sb
         .from("requests")
-        .select("*, companies(name), work_items(name), request_lines(*)")
+        .select("*, companies(name, number_suffix), work_items(name), request_lines(*)")
         .eq("id", id)
         .order("line_no", { referencedTable: "request_lines" })
         .single(),
@@ -130,7 +131,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
-        title={<span className="num">Phiếu {r.request_no}</span>}
+        title={<span className="num">Phiếu {r.request_no ?? "chưa có số"}</span>}
         back={{ href: "/phieu", label: "Danh sách phiếu" }}
       >
         <StatusBadge status={r.status} label={vi.status[r.status as keyof typeof vi.status]} />
@@ -175,6 +176,19 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
           qtyApproved: l.qty_approved,
         }))}
       />
+
+      {can(me, "requests.number") && ["approved", "ordered", "delivered"].includes(r.status) && (
+        <RequestNumberBox
+          id={r.id}
+          currentNo={r.request_no}
+          currentSeq={r.request_no_seq ? `${r.request_no_seq}${r.request_no_variant ?? ""}` : ""}
+          currentDate={r.request_date}
+          suffix={(r.companies as { number_suffix?: string | null } | null)?.number_suffix ?? ""}
+        />
+      )}
+      {!r.request_no && ["approved", "ordered", "delivered"].includes(r.status) && !can(me, "requests.number") && (
+        <Alert tone="warn">Phiếu đã duyệt xong, đang chờ nhân viên vật tư Ban điều hành vào số và ngày.</Alert>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
