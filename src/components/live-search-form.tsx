@@ -4,6 +4,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const DEBOUNCE_MS = 300;
 
+/** Next có thể dựng lại nội dung trang khi địa chỉ đổi (ô tìm mất con trỏ). Nhớ ở mức module để trả con trỏ lại sau khi dựng lại. */
+let refocusUntil = 0;
+
 /** Form lọc GET nhưng tìm ngay khi gõ: ô tìm kiếm (name="q") đổi thì sau 0,3 giây tự cập nhật địa chỉ trang
  *  (giữ nguyên các bộ lọc khác, về trang 1) và danh sách tải lại, không cần bấm "Lọc".
  *  - Gõ tiếng Việt kiểu Telex/VNI: không tìm khi đang ghép dấu (composition), tránh tìm giữa chừng.
@@ -29,6 +32,10 @@ export function LiveSearchForm(props: ComponentProps<"form">) {
   useEffect(() => {
     const input = formRef.current?.querySelector<HTMLInputElement>('input[name="q"]');
     if (!input) return;
+    if (!mounted.current && Date.now() < refocusUntil && document.activeElement !== input) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
     if (!mounted.current) {
       // Lần đầu (vừa hydrate): chữ đã gõ trước khi trang sẵn sàng chưa phát sự kiện input → áp dụng ngay, đừng ghi đè
       mounted.current = true;
@@ -56,6 +63,9 @@ export function LiveSearchForm(props: ComponentProps<"form">) {
     });
     const qs = next.toString();
     if (qs === params.toString()) return;
+    if (document.activeElement && formRef.current?.contains(document.activeElement) && (document.activeElement as HTMLInputElement).name === "q") {
+      refocusUntil = Date.now() + 5000;
+    }
     const target = qs ? `${pathname}?${qs}` : pathname;
     startTransition(() => router.replace(target, { scroll: false }));
     // Dự phòng: nếu chuyển trang mềm bị treo (RSC bị huỷ/không về), sau 3 giây chuyển trang thường để không bao giờ "tìm không ra phản hồi"
