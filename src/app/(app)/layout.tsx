@@ -60,13 +60,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           } as NavItem,
         ]
       : []),
-    {
-      href: "/van-ban/tong-quan",
-      label: "Văn bản",
-      short: "Văn bản",
-      icon: "file",
-      match: ["/van-ban"],
-    } as NavItem,
+    ...(can(me, "docs.view") || can(me, "docs.write")
+      ? [
+          {
+            href: "/van-ban/tong-quan",
+            label: "Văn bản",
+            short: "Văn bản",
+            icon: "file",
+            match: ["/van-ban"],
+          } as NavItem,
+        ]
+      : []),
     ...(can(me, "gate.view")
       ? [{ href: "/thu-tuc", label: "Thủ tục", icon: "clipboard" } as NavItem]
       : []),

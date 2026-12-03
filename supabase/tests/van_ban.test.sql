@@ -34,3 +34,9 @@ do $$ begin
 end $$;
 reset role;
 select 'van_ban OK';
+
+-- quyền docs.* gán được cho vai trò
+do $$ begin
+  assert (select count(*) from public.app_permissions where code in ('docs.view', 'docs.write')) = 2, 'thiếu quyền docs.*';
+  assert (select permissions @> '{docs.view}' from public.app_roles where code = 'requester'), 'requester xem được văn bản';
+end $$;

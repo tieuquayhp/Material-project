@@ -3,11 +3,16 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { DOC_CFG, docDate, type DocKind, type DocRow } from "@/lib/docs";
 import { DocTabs } from "@/components/doc-tabs";
+import { can, getMe } from "@/lib/data";
+import { canWriteDocs } from "@/lib/doc-access";
+import { NoAccess } from "@/components/no-access";
 import { Card, EmptyState, PageHeader, RowList, SectionTitle, rowLinkCls } from "@/components/ui";
 
 export const metadata = { title: "Sổ văn bản" };
 
 export default async function DocOverview() {
+  const me = await getMe();
+  if (!can(me, "docs.view") && !(await canWriteDocs())) return <NoAccess what="sổ văn bản" />;
   const sb = await supabaseServer();
   const now = new Date();
   const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
