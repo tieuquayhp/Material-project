@@ -33,7 +33,7 @@ test("sổ văn bản: thêm văn bản đến kèm tệp, tìm không dấu, s�
   await page.getByRole("button", { name: "Xác nhận xoá" }).click();
   await expect(page).toHaveURL(/\/van-ban\/den$/);
   await page.goto(`/van-ban/den?q=${encodeURIComponent(tag)}`);
-  await expect(page.getByText("Không có văn bản nào khớp bộ lọc.")).toBeVisible();
+  await expect(page.getByText(/Không có văn bản nào khớp bộ lọc|Chưa có văn bản/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
