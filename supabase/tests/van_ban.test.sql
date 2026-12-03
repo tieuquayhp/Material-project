@@ -40,3 +40,12 @@ do $$ begin
   assert (select count(*) from public.app_permissions where code in ('docs.view', 'docs.write')) = 2, 'thiếu quyền docs.*';
   assert (select permissions @> '{docs.view}' from public.app_roles where code = 'requester'), 'requester xem được văn bản';
 end $$;
+
+-- tải tệp vào kho doc-files (thư mục = mã văn bản)
+select pg_temp.login('00000000-0000-0000-0000-0000000000c1');
+do $$ declare d uuid; begin
+  select id into d from public.doc_incoming limit 1;
+  perform public.storage_object_put('doc-files', d::text || '/x-test.pdf', 10, 'application/pdf');
+  assert (select count(*) from storage.objects where bucket_id = 'doc-files') = 1, 'đọc lại tệp trong kho';
+end $$;
+reset role;

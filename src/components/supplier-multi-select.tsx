@@ -5,6 +5,21 @@ import { cx, inputCls } from "@/components/ui";
 
 /** Trang có thể bị dựng lại khi địa chỉ đổi: giữ danh sách đang mở trong vài giây sau lần tick gần nhất */
 let keepOpenUntil = 0;
+const KEY = "ncc-open-until";
+/** Ghi cả vào sessionStorage: nếu trang bị tải lại hẳn (chuyển trang dự phòng) danh sách vẫn mở */
+function holdOpen() {
+  keepOpenUntil = Date.now() + 5000;
+  try {
+    sessionStorage.setItem(KEY, String(keepOpenUntil));
+  } catch {}
+}
+function shouldBeOpen() {
+  let until = keepOpenUntil;
+  try {
+    until = Math.max(until, Number(sessionStorage.getItem(KEY) ?? 0));
+  } catch {}
+  return Date.now() < until;
+}
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
 
@@ -12,10 +27,15 @@ const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/
  *  nên tick/bỏ tick là danh sách tự lọc lại. Ô tìm trong danh sách không có name nên không vào địa chỉ. */
 export function SupplierMultiSelect({ suppliers, value }: { suppliers: { id: string; name: string }[]; value: string[] }) {
   const [sel, setSel] = useState<string[]>(value);
-  const [open, setOpen] = useState(() => Date.now() < keepOpenUntil);
+  const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const lastProp = useRef(value.join(","));
+
+  // Mở lại sau khi trang dựng lại (sau hydrate để không lệch SSR)
+  useEffect(() => {
+    if (shouldBeOpen()) setOpen(true);
+  }, []);
 
   // Địa chỉ đổi từ bên ngoài ("Xoá lọc", Back…): đồng bộ lại các hộp kiểm
   useEffect(() => {
@@ -76,7 +96,7 @@ export function SupplierMultiSelect({ suppliers, value }: { suppliers: { id: str
           />
           {sel.length > 0 && (
             <button type="button" onClick={() => {
-                keepOpenUntil = Date.now() + 5000;
+                holdOpen();
                 setSel([]);
                 // Bỏ chọn không phát sự kiện input: báo cho LiveSearchForm biết để lọc lại
                 setTimeout(() => box.current?.querySelector("input[type=checkbox]")?.dispatchEvent(new Event("input", { bubbles: true })), 0);
@@ -95,7 +115,7 @@ export function SupplierMultiSelect({ suppliers, value }: { suppliers: { id: str
                   value={s.id}
                   checked={sel.includes(s.id)}
                   onChange={(e) => {
-                    keepOpenUntil = Date.now() + 5000;
+                    holdOpen();
                     setSel((cur) => (e.target.checked ? [...cur, s.id] : cur.filter((x) => x !== s.id)));
                   }}
                   className="mt-0.5 size-4 shrink-0"
