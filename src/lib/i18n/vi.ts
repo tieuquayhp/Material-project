@@ -29,6 +29,7 @@ export const vi = {
   errors: {
     VALIDATION: "Dữ liệu chưa hợp lệ",
     DUPLICATE_NO: "Số phiếu đã tồn tại trong công ty này",
+    NOT_APPROVED: "Chỉ vào số được cho phiếu đã duyệt xong",
     NOT_EDITABLE: "Phiếu không còn ở trạng thái Nháp nên không sửa được",
     INVALID_REQUEST_NO: "Số phiếu gồm số và tối đa 3 chữ cái, ví dụ 12 hoặc 12A",
     REQUEST_HAS_ORDERS: "Phiếu đã có đơn đặt hàng nên không xoá được, hãy xoá hoặc chuyển đơn trước",

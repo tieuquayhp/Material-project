@@ -22,7 +22,7 @@ export interface DbLine {
   stock_pcs: Num; stock_kg: Num; kg_requested: Num;
 }
 export interface DbRequest {
-  request_no: string; request_date: string; round_label: string; requester_name: string; requester_position: string;
+  request_no: string | null; request_date: string; round_label: string; requester_name: string; requester_position: string;
   delivery_place: string; receiver_name: string; debit_company_text: string;
   companies: { name: string } | null; work_items: { name: string } | null; request_lines: DbLine[];
 }
@@ -33,7 +33,7 @@ export function toExportRequest(r: DbRequest, signatures: Record<string, string>
   const sig = Object.fromEntries(keys.map((k) => [k, signatures[k] ?? ""]));
   sig.requester = r.requester_name;
   return {
-    requestNo: r.request_no,
+    requestNo: r.request_no ?? "",
     requestDate: r.request_date,
     roundLabel: r.round_label,
     companyName: company,

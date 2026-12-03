@@ -20,7 +20,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const { map, bytes } = await loadTemplate(r.form_type);
     const out = await fillTemplate(bytes, map, toExportRequest(r, signatures, Object.keys(map.signatures)));
-    const name = exportFileName(r.request_no, r.request_date);
+    const name = exportFileName(r.request_no ?? "chua-co-so", r.request_date);
     return new NextResponse(Buffer.from(out), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

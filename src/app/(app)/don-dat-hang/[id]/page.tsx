@@ -50,7 +50,7 @@ export default async function PoDetailPage({ params }: { params: Promise<{ id: s
           href={`/phieu/${o.requests.id}`}
           className="num text-[var(--link)] underline-offset-2 hover:underline"
         >
-          {o.requests.request_no}
+          {o.requests.request_no ?? "chưa có số"}
         </Link>
       ) : null,
     ],
