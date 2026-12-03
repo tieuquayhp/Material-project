@@ -1,15 +1,12 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { vi } from "@/lib/i18n/vi";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { can, getMe } from "@/lib/data";
-import { KIND_LABEL, STATUS_LABEL, type ContractKind, type ContractStatus } from "@/lib/contracts";
 import { loadVolume, parseVolumeFilter, type VolumeRow } from "@/lib/volume";
 import { Card, EmptyState, PageHeader, SectionTitle, cx, statusDot } from "@/components/ui";
 
 const STATUSES = ["draft", "in_review", "approved", "ordered", "delivered", "cancelled"] as const;
-const C_STATUSES: ContractStatus[] = ["active", "expiring", "expired", "not_started", "cancelled"];
-type CRow = { id: string; contract_no: string; supplier_id: string; supplier_name: string | null; kind: ContractKind; status: ContractStatus; valid_to: string | null };
 
 const tileCls =
   "flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 transition-colors duration-150 hover:border-[var(--accent)]";
@@ -17,16 +14,12 @@ const q3 = (v: number | null) => (v == null ? "—" : formatNumber(Math.round(v 
 
 export default async function OverviewPage() {
   const [sb, me] = await Promise.all([supabaseServer(), getMe()]);
-  const seeC = can(me, "contracts.view");
   const seeV = can(me, "volume.view");
   const seeM = can(me, "materials.view");
-  const [{ data: companies }, { data: rows }, cons, vol, mats] = await Promise.all([
+  const [{ data: companies }, { data: rows }, vol, mats] = await Promise.all([
     sb.from("companies").select("id, code, name").order("code"),
     // chỉ lấy 2 cột nên tải hết phiếu trong phạm vi (< 5.000) là đủ nhanh
     sb.from("requests").select("company_id, status").limit(10000),
-    seeC
-      ? sb.from("supplier_contracts_v").select("id, contract_no, supplier_id, supplier_name, kind, status, valid_to").limit(5000)
-      : Promise.resolve({ data: null }),
     seeV ? loadVolume(parseVolumeFilter({})) : Promise.resolve(null),
     seeM ? sb.from("materials").select("id", { count: "exact", head: true }).eq("is_active", true) : Promise.resolve({ count: null }),
   ]);
@@ -35,16 +28,17 @@ export default async function OverviewPage() {
     for (const k of [`${r.company_id}|${r.status}`, `*|${r.status}`, `${r.company_id}|*`, "*|*"])
       count.set(k, (count.get(k) ?? 0) + 1);
   }
-  const visible = (companies ?? []).filter((c) => count.get(`${c.id}|*`));
   const n = (c: string, s: string) => count.get(`${c}|${s}`) ?? 0;
 
   const total = n("*", "*");
 
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader title="Tổng quan">
+      <PageHeader title="Tổng quan" />
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold">Phiếu đề nghị</h2>
         <span className="num text-sm text-[var(--muted)]">Tổng {formatNumber(total)} phiếu</span>
-      </PageHeader>
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {STATUSES.map((s) => (
           <Link
@@ -60,139 +54,10 @@ export default async function OverviewPage() {
           </Link>
         ))}
       </div>
-      {visible.length > 0 && (
-        <Card flush>
-          <div className="border-b border-[var(--line)] px-4 py-3">
-            <h2 className="text-base font-semibold">Theo công ty</h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="num w-full min-w-[34rem] text-sm sm:min-w-[640px]">
-              <thead className="bg-[var(--surface-2)]">
-                <tr className="text-left text-xs font-semibold text-[var(--muted)]">
-                  <th scope="col" className="sticky left-0 bg-[var(--surface-2)] px-4 py-2.5">
-                    Công ty
-                  </th>
-                  {STATUSES.map((s) => (
-                    <th key={s} scope="col" className="px-2 py-2.5 text-right whitespace-nowrap">
-                      {vi.status[s]}
-                    </th>
-                  ))}
-                  <th scope="col" className="px-4 py-2.5 text-right">
-                    Tổng
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--line)]">
-                {visible.map((c) => (
-                  <tr key={c.id} className="hover:bg-[var(--surface-2)]">
-                    <th
-                      scope="row"
-                      className="sticky left-0 bg-[var(--surface)] px-4 py-1 text-left font-semibold"
-                    >
-                      <span className="sm:hidden">{c.code}</span>
-                      <span className="hidden sm:inline">{c.name}</span>
-                    </th>
-                    {STATUSES.map((s) => {
-                      const v = n(c.id, s);
-                      return (
-                        <td key={s} className="px-1 py-1 text-right">
-                          {v ? (
-                            <Link
-                              href={`/phieu?cty=${c.id}&status=${s}`}
-                              className="inline-flex min-h-9 min-w-9 items-center justify-end rounded-md px-2 font-medium text-[var(--link)] hover:bg-[var(--accent-soft)] hover:underline"
-                            >
-                              {formatNumber(v)}
-                            </Link>
-                          ) : (
-                            <span className="px-2 text-[var(--muted)]/60" aria-label="0">
-                              –
-                            </span>
-                          )}
-                        </td>
-                      );
-                    })}
-                    <td className="px-4 py-1 text-right font-bold">{formatNumber(n(c.id, "*"))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
       {(rows ?? []).length === 0 && <EmptyState>Chưa có phiếu nào.</EmptyState>}
 
-      {seeC && <ContractStats rows={(cons.data ?? []) as CRow[]} />}
       {(seeV || seeM) && <MaterialStats all={vol?.all ?? null} catalogCount={mats.count ?? null} companies={companies ?? []} />}
     </section>
-  );
-}
-
-/** Thống kê hợp đồng NCC: theo trạng thái, theo loại, danh sách sắp hết hạn */
-function ContractStats({ rows }: { rows: CRow[] }) {
-  const byStatus = new Map<string, number>();
-  const byKind = new Map<string, number>();
-  rows.forEach((c) => {
-    byStatus.set(c.status, (byStatus.get(c.status) ?? 0) + 1);
-    if (c.status !== "cancelled") byKind.set(c.kind, (byKind.get(c.kind) ?? 0) + 1);
-  });
-  const live = rows.filter((c) => c.status === "active" || c.status === "expiring");
-  const nccLive = new Set(live.map((c) => c.supplier_id)).size;
-  const expiring = rows
-    .filter((c) => c.status === "expiring")
-    .sort((a, b) => (a.valid_to ?? "").localeCompare(b.valid_to ?? ""))
-    .slice(0, 5);
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2">
-        <h2 className="text-lg font-semibold">Hợp đồng nhà cung cấp</h2>
-        <Link href="/hop-dong" className="num text-sm text-[var(--link)] hover:underline">
-          {formatNumber(rows.length)} hợp đồng · {formatNumber(nccLive)} NCC đang có hiệu lực
-        </Link>
-      </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {C_STATUSES.map((s) => (
-          <Link key={s} href={`/hop-dong?tt=${s}`} className={tileCls}>
-            <span className="flex items-center gap-2 text-[13px] font-medium text-[var(--muted)]">
-              <span className={`size-2 rounded-full ${statusDot[s] ?? "bg-red-500"}`} aria-hidden="true" />
-              {STATUS_LABEL[s]}
-            </span>
-            <span className={cx("num text-3xl font-bold tracking-tight", s === "expiring" && (byStatus.get(s) ?? 0) > 0 && "text-amber-600")}>
-              {formatNumber(byStatus.get(s) ?? 0)}
-            </span>
-          </Link>
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Card>
-          <SectionTitle aside="không tính hợp đồng đã huỷ">Theo loại</SectionTitle>
-          <ul className="flex flex-col gap-2 text-sm">
-            {(Object.keys(KIND_LABEL) as ContractKind[]).map((k) => (
-              <li key={k} className="flex justify-between gap-2">
-                <span>{KIND_LABEL[k]}</span>
-                <span className="num font-semibold">{formatNumber(byKind.get(k) ?? 0)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card>
-          <SectionTitle>Sắp hết hạn</SectionTitle>
-          {expiring.length === 0 ? (
-            <p className="text-sm text-[var(--muted)]">Không có hợp đồng nào sắp hết hạn.</p>
-          ) : (
-            <ul className="flex flex-col gap-2 text-sm">
-              {expiring.map((c) => (
-                <li key={c.id} className="flex justify-between gap-2">
-                  <Link href={`/hop-dong/${c.id}`} className="num line-clamp-2 min-w-0 text-[var(--link)] hover:underline">
-                    {c.contract_no} · {c.supplier_name}
-                  </Link>
-                  <span className="num shrink-0 text-[var(--muted)]">{formatDate(c.valid_to)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
-    </div>
   );
 }
 

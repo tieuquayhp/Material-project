@@ -71,9 +71,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           } as NavItem,
         ]
       : []),
-    ...(can(me, "gate.view")
-      ? [{ href: "/thu-tuc", label: "Thủ tục", icon: "clipboard" } as NavItem]
-      : []),
     ...(canAdmin(me)
       ? [{ href: "/quan-tri", label: "Quản trị", icon: "settings" } as NavItem]
       : []),
