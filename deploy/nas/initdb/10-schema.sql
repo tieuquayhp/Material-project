@@ -7501,3 +7501,426 @@ create policy supplier_contract_files_read on public.supplier_contract_files for
   using (deleted_at is null and contract_id = any ((select public.auth_contract_ids())::uuid[]));
 
 notify pgrst, 'reload schema';
+
+-- ===== supabase/migrations/20261130000028_bcrypt_cost.sql =====
+-- Bảo mật: nâng độ khó băm mật khẩu bcrypt từ cost 6 (mặc định gen_salt('bf')) lên cost 12.
+-- - admin_create_user / admin_set_password: mật khẩu mới băm cost 12.
+-- - app_login: đăng nhập đúng mà hash cũ còn cost < 12 thì băm lại ngay (tài khoản cũ tự nâng dần).
+-- Không đổi phạm vi quyền; chạy lại nhiều lần vẫn an toàn. Quyền gọi hàm giữ nguyên (create or replace).
+
+create or replace function public.admin_create_user(p_email text, p_password text, p_full_name text, p_position text,
+                                                    p_unit uuid, p_roles text[])
+returns uuid language plpgsql security definer set search_path = public, auth, extensions as $$
+declare uid uuid := gen_random_uuid(); e text := lower(trim(p_email));
+begin
+  if not has_perm('admin.users') then raise exception 'NOT_ALLOWED' using errcode = '42501'; end if;
+  if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'VALIDATION' using errcode = 'P0001', detail = 'Email không hợp lệ'; end if;
+  if length(coalesce(p_password, '')) < 8 then raise exception 'VALIDATION' using errcode = 'P0001', detail = 'Mật khẩu cần ít nhất 8 ký tự'; end if;
+  if exists (select 1 from auth.users where lower(email) = e) then raise exception 'DUPLICATE_EMAIL' using errcode = 'P0001'; end if;
+  if 'admin' = any(coalesce(p_roles, '{}')) and not is_admin() then
+    raise exception 'NOT_ALLOWED' using errcode = '42501', detail = 'Chỉ quản trị mới gán được vai trò Quản trị';
+  end if;
+
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                          confirmation_token, email_change, email_change_token_new, recovery_token)
+  values ('00000000-0000-0000-0000-000000000000', uid, 'authenticated', 'authenticated', e, crypt(p_password, gen_salt('bf', 12)), now(),
+          '{"provider":"email","providers":["email"]}', jsonb_build_object('full_name', p_full_name), now(), now(), '', '', '', '');
+  insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  values (uid::text, uid, jsonb_build_object('sub', uid::text, 'email', e, 'email_verified', true), 'email', now(), now(), now());
+
+  -- trigger on_auth_user_created đã tạo profile; ghi đơn vị, chức vụ, vai trò
+  update profiles set full_name = coalesce(p_full_name, ''), position = coalesce(p_position, ''), unit_id = p_unit,
+                      roles = coalesce(nullif(p_roles, '{}'), '{viewer}')
+  where id = uid;
+  return uid;
+end $$;
+
+create or replace function public.admin_set_password(p_user uuid, p_password text) returns void
+language plpgsql security definer set search_path = public, auth, extensions as $$
+begin
+  if not has_perm('admin.users') then raise exception 'NOT_ALLOWED' using errcode = '42501'; end if;
+  if not is_admin() and exists (select 1 from profiles where id = p_user and 'admin' = any(roles)) then
+    raise exception 'NOT_ALLOWED' using errcode = '42501', detail = 'Chỉ quản trị mới đổi được mật khẩu tài khoản quản trị';
+  end if;
+  if length(coalesce(p_password, '')) < 8 then raise exception 'VALIDATION' using errcode = 'P0001', detail = 'Mật khẩu cần ít nhất 8 ký tự'; end if;
+  update auth.users set encrypted_password = crypt(p_password, gen_salt('bf', 12)), updated_at = now() where id = p_user;
+  if not found then raise exception 'VALIDATION' using errcode = 'P0001', detail = 'Không tìm thấy người dùng'; end if;
+end $$;
+
+create or replace function public.app_login(p_email text, p_password text)
+returns table (id uuid, email text, status text)
+language plpgsql security definer set search_path = public, extensions, auth as $$
+declare
+  e text := lower(trim(coalesce(p_email, '')));
+  u auth.users;
+  active boolean;
+begin
+  if e = '' or coalesce(p_password, '') = '' then
+    return query select null::uuid, null::text, 'INVALID'::text; return;
+  end if;
+  delete from auth.login_failures f where f.at < now() - interval '1 day';
+  if (select count(*) from auth.login_failures f where f.email = e and f.at > now() - interval '15 minutes') >= 10 then
+    return query select null::uuid, null::text, 'LOCKED'::text; return;
+  end if;
+  select * into u from auth.users x where lower(x.email) = e;
+  if u.id is null or u.encrypted_password is null
+     or u.encrypted_password <> extensions.crypt(p_password, u.encrypted_password) then
+    insert into auth.login_failures (email) values (e);
+    return query select null::uuid, null::text, 'INVALID'::text; return;
+  end if;
+  select p.is_active into active from profiles p where p.id = u.id;
+  if (u.banned_until is not null and u.banned_until > now()) or not coalesce(active, false) then
+    return query select null::uuid, null::text, 'DISABLED'::text; return;
+  end if;
+  delete from auth.login_failures f where f.email = e;
+  -- mật khẩu cũ băm cost thấp (bcrypt cost 6): băm lại cost 12 ngay lúc đã biết mật khẩu đúng
+  if coalesce(substring(u.encrypted_password from '^\$2[aby]\$(\d+)\$')::int, 0) < 12 then
+    update auth.users x set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf', 12)) where x.id = u.id;
+  end if;
+  update auth.users x set last_sign_in_at = now() where x.id = u.id;
+  return query select u.id, u.email::text, 'OK'::text;
+end $$;
+
+-- ===== supabase/migrations/20261130000029_ban_dieu_hanh.sql =====
+-- Ban điều hành (BĐH) là bên thứ 4 nhận báo nợ cùng Tư vấn / Viễn Đông / Miền Trung (vd: Đá mi giao thẳng cho Ban điều hành).
+-- Thêm vào danh mục công ty để nạp tracking (file tracking_bao_no_BDH_vN.csv) và thống kê tổng quan khớp tổng.
+-- Không tạo đơn vị riêng: người dùng BĐH vẫn thuộc đơn vị "BĐH dự án / Bộ phận vật tư" (không gắn công ty).
+-- Chạy lại nhiều lần vẫn an toàn.
+insert into public.companies (code, name, number_suffix, number_aliases) values
+  ('BDH', 'Ban điều hành', 'BĐH', '{BDH}')
+on conflict (code) do nothing;
+
+-- ===== supabase/migrations/20261130000030_request_no_manual_delete.sql =====
+-- Số phiếu: người dùng tự nhập (hệ thống chỉ gợi ý); Quản trị được xoá phiếu.
+
+-- save_request: p.request.request_no là tuỳ chọn, dạng "12" hoặc "12A" (số + chữ cái phụ). Bỏ trống → tự cấp (khi lập mới) hoặc giữ nguyên (khi sửa).
+create or replace function public.save_request(p_id uuid, p jsonb) returns public.requests
+language plpgsql security invoker set search_path = public as $$
+declare
+  r requests; q jsonb := p->'request';
+  v_no text := nullif(btrim(coalesce(q->>'request_no', '')), '');
+  v_m text[];
+  v_seq int;
+  v_var text;
+begin
+  if v_no is not null then
+    v_m := regexp_match(v_no, '^([0-9]{1,6})([A-Za-z]{0,3})$');
+    if v_m is null then raise exception 'INVALID_REQUEST_NO' using errcode = 'P0001'; end if;
+    v_seq := v_m[1]::int;
+    v_var := upper(v_m[2]);
+    if v_seq < 1 then raise exception 'INVALID_REQUEST_NO' using errcode = 'P0001'; end if;
+  end if;
+
+  if p_id is null then
+    insert into requests (form_type, company_id, request_date, round_label, work_item_id, requester_name, requester_position,
+                          addressees, delivery_place, receiver_name, debit_company_text, expected_date, note,
+                          request_no_seq, request_no_variant)
+    values ((q->>'form_type')::form_type, (q->>'company_id')::uuid, (q->>'request_date')::date, coalesce(q->>'round_label', ''),
+            nullif(q->>'work_item_id', '')::uuid, coalesce(q->>'requester_name', ''), coalesce(q->>'requester_position', ''),
+            coalesce(array(select jsonb_array_elements_text(q->'addressees')), '{}'), coalesce(q->>'delivery_place', ''),
+            coalesce(q->>'receiver_name', ''), coalesce(q->>'debit_company_text', ''), nullif(q->>'expected_date', '')::date,
+            coalesce(q->>'note', ''), coalesce(v_seq, 0), coalesce(v_var, ''))
+    returning * into r;
+  else
+    update requests set
+      request_date = (q->>'request_date')::date, round_label = coalesce(q->>'round_label', ''),
+      work_item_id = nullif(q->>'work_item_id', '')::uuid, requester_name = coalesce(q->>'requester_name', ''),
+      requester_position = coalesce(q->>'requester_position', ''),
+      addressees = coalesce(array(select jsonb_array_elements_text(q->'addressees')), '{}'),
+      delivery_place = coalesce(q->>'delivery_place', ''), receiver_name = coalesce(q->>'receiver_name', ''),
+      debit_company_text = coalesce(q->>'debit_company_text', ''), expected_date = nullif(q->>'expected_date', '')::date,
+      note = coalesce(q->>'note', ''),
+      request_no_seq = coalesce(v_seq, request_no_seq),
+      request_no_variant = coalesce(v_var, request_no_variant),
+      request_no = case when v_seq is null then request_no else format_request_no(company_id, v_seq, v_var) end
+    where id = p_id and status = 'draft'
+    returning * into r;
+    if not found then raise exception 'NOT_EDITABLE' using errcode = 'P0001'; end if;
+    delete from request_lines where request_id = p_id;
+  end if;
+
+  insert into request_lines (request_id, line_no, material_id, name, unit, qty_requested, spec_text, purpose, needed_date,
+                             design_qty_t, bar_length_m, unit_weight, stock_pcs, stock_kg)
+  select r.id, ord::int, nullif(l->>'material_id', '')::uuid, l->>'name', coalesce(l->>'unit', ''), (l->>'qty_requested')::numeric,
+         coalesce(l->>'spec_text', ''), coalesce(l->>'purpose', ''), nullif(l->>'needed_date', '')::date,
+         nullif(l->>'design_qty_t', '')::numeric, nullif(l->>'bar_length_m', '')::numeric, nullif(l->>'unit_weight', '')::numeric,
+         nullif(l->>'stock_pcs', '')::numeric, nullif(l->>'stock_kg', '')::numeric
+  from jsonb_array_elements(p->'lines') with ordinality as t(l, ord);
+  return r;
+end $$;
+
+-- Xoá phiếu (chỉ Quản trị). Phiếu đã có đơn đặt hàng thì không xoá (phải xoá/chuyển đơn trước).
+-- Dòng vật tư, bước duyệt, hồ sơ đính kèm xoá theo; nhật ký thay đổi vẫn giữ lại.
+create or replace function public.delete_request(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.has_role('admin') then raise exception 'NOT_ALLOWED' using errcode = '42501'; end if;
+  if exists (select 1 from purchase_orders where request_id = p_id) then
+    raise exception 'REQUEST_HAS_ORDERS' using errcode = 'P0001';
+  end if;
+  delete from requests where id = p_id;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+end $$;
+revoke all on function public.delete_request(uuid) from public, anon;
+grant execute on function public.delete_request(uuid) to authenticated;
+
+-- ===== supabase/migrations/20261130000031_vao_so_sau_duyet.sql =====
+-- Quy trình mới: phiếu đề nghị KHÔNG có số khi lập. Duyệt xong, nhân viên có quyền "Vào số phiếu"
+-- (vật tư BĐH) mới nhập số + ngày chính thức. Ngày lúc lập chỉ là ngày tạm.
+
+insert into public.app_permissions (code, feature, label, sort_order) values
+  ('requests.number', 'Phiếu đề nghị', 'Vào số và ngày chính thức cho phiếu đã duyệt xong (nhân viên vật tư BĐH)', 13)
+on conflict (code) do update set feature = excluded.feature, label = excluded.label, sort_order = excluded.sort_order;
+
+-- Vai trò sẵn cho người vào số (Quản trị chỉ việc gán cho người dùng; sửa được ở màn Phân quyền)
+insert into public.app_roles (code, name, description, permissions, is_system, sort_order) values
+  ('vao_so', 'Vào số phiếu', 'Nhân viên vật tư BĐH: xem mọi công ty, vào số và ngày phiếu đã duyệt xong',
+   '{requests.view,requests.number,scope.all_companies,po.view,materials.view}', false, 20)
+on conflict (code) do nothing;
+
+-- Không tự cấp số khi lập phiếu mới
+create or replace function public.assign_request_no() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.request_no_seq is null or new.request_no_seq = 0 then
+    new.request_no_seq := null;
+    new.request_no := null;
+  elsif new.request_no is null or new.request_no = '' then
+    new.request_no := format_request_no(new.company_id, new.request_no_seq, new.request_no_variant);
+  end if;
+  return new;
+end $$;
+alter table public.requests alter column request_no_seq set default null;
+alter table public.requests drop constraint if exists request_no_present;
+alter table public.requests add constraint request_no_present
+  check ((request_no is null and request_no_seq is null) or (request_no is not null and request_no_seq > 0)) not valid;
+
+-- save_request: không còn nhận số phiếu (giữ nguyên số nếu phiếu đã được vào số)
+create or replace function public.save_request(p_id uuid, p jsonb) returns public.requests
+language plpgsql security invoker set search_path = public as $$
+declare r requests; q jsonb := p->'request';
+begin
+  if p_id is null then
+    insert into requests (form_type, company_id, request_date, round_label, work_item_id, requester_name, requester_position,
+                          addressees, delivery_place, receiver_name, debit_company_text, expected_date, note)
+    values ((q->>'form_type')::form_type, (q->>'company_id')::uuid, (q->>'request_date')::date, coalesce(q->>'round_label', ''),
+            nullif(q->>'work_item_id', '')::uuid, coalesce(q->>'requester_name', ''), coalesce(q->>'requester_position', ''),
+            coalesce(array(select jsonb_array_elements_text(q->'addressees')), '{}'), coalesce(q->>'delivery_place', ''),
+            coalesce(q->>'receiver_name', ''), coalesce(q->>'debit_company_text', ''), nullif(q->>'expected_date', '')::date,
+            coalesce(q->>'note', ''))
+    returning * into r;
+  else
+    update requests set
+      request_date = (q->>'request_date')::date, round_label = coalesce(q->>'round_label', ''),
+      work_item_id = nullif(q->>'work_item_id', '')::uuid, requester_name = coalesce(q->>'requester_name', ''),
+      requester_position = coalesce(q->>'requester_position', ''),
+      addressees = coalesce(array(select jsonb_array_elements_text(q->'addressees')), '{}'),
+      delivery_place = coalesce(q->>'delivery_place', ''), receiver_name = coalesce(q->>'receiver_name', ''),
+      debit_company_text = coalesce(q->>'debit_company_text', ''), expected_date = nullif(q->>'expected_date', '')::date,
+      note = coalesce(q->>'note', '')
+    where id = p_id and status = 'draft'
+    returning * into r;
+    if not found then raise exception 'NOT_EDITABLE' using errcode = 'P0001'; end if;
+    delete from request_lines where request_id = p_id;
+  end if;
+
+  insert into request_lines (request_id, line_no, material_id, name, unit, qty_requested, spec_text, purpose, needed_date,
+                             design_qty_t, bar_length_m, unit_weight, stock_pcs, stock_kg)
+  select r.id, ord::int, nullif(l->>'material_id', '')::uuid, l->>'name', coalesce(l->>'unit', ''), (l->>'qty_requested')::numeric,
+         coalesce(l->>'spec_text', ''), coalesce(l->>'purpose', ''), nullif(l->>'needed_date', '')::date,
+         nullif(l->>'design_qty_t', '')::numeric, nullif(l->>'bar_length_m', '')::numeric, nullif(l->>'unit_weight', '')::numeric,
+         nullif(l->>'stock_pcs', '')::numeric, nullif(l->>'stock_kg', '')::numeric
+  from jsonb_array_elements(p->'lines') with ordinality as t(l, ord);
+  return r;
+end $$;
+
+-- Vào số + ngày chính thức: chỉ người có quyền requests.number, chỉ khi phiếu đã duyệt xong (chưa huỷ).
+-- Được vào lại để sửa nhầm. Số dạng "12" hoặc "12A"; trùng số trong công ty → lỗi 23505.
+create or replace function public.set_request_number(p_id uuid, p_no text, p_date date) returns public.requests
+language plpgsql security definer set search_path = public as $$
+declare
+  r requests;
+  v_no text := nullif(btrim(coalesce(p_no, '')), '');
+  v_m text[];
+  v_seq int;
+  v_var text;
+begin
+  if not has_perm('requests.number') then raise exception 'NOT_ALLOWED' using errcode = '42501'; end if;
+  if v_no is null then raise exception 'INVALID_REQUEST_NO' using errcode = 'P0001'; end if;
+  v_m := regexp_match(v_no, '^([0-9]{1,6})([A-Za-z]{0,3})$');
+  if v_m is null or v_m[1]::int < 1 then raise exception 'INVALID_REQUEST_NO' using errcode = 'P0001'; end if;
+  if p_date is null then raise exception 'VALIDATION' using errcode = 'P0001'; end if;
+  v_seq := v_m[1]::int;
+  v_var := upper(v_m[2]);
+
+  select * into r from requests where id = p_id;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if r.status not in ('approved', 'ordered', 'delivered') then raise exception 'NOT_APPROVED' using errcode = 'P0001'; end if;
+
+  update requests set
+    request_no_seq = v_seq, request_no_variant = v_var,
+    request_no = format_request_no(company_id, v_seq, v_var),
+    request_date = p_date, updated_by = auth.uid()
+  where id = p_id
+  returning * into r;
+  return r;
+end $$;
+revoke all on function public.set_request_number(uuid, text, date) from public, anon;
+grant execute on function public.set_request_number(uuid, text, date) to authenticated;
+
+-- Danh sách phiếu đã duyệt xong nhưng chưa có số (cho người vào số)
+create or replace function public.requests_awaiting_number() returns setof public.requests
+language sql stable security definer set search_path = public as $$
+  select r.* from requests r
+  where has_perm('requests.number') and r.request_no is null and r.status in ('approved', 'ordered', 'delivered')
+  order by r.created_at
+$$;
+grant execute on function public.requests_awaiting_number() to authenticated;
+
+-- ===== supabase/migrations/20261130000032_van_ban_den_di.sql =====
+-- Sổ văn bản đến / đi của Ban điều hành. Mọi người dùng đăng nhập được XEM; chỉ đơn vị
+-- "BĐH dự án Long Phú 1 / Bộ phận vật tư" (và Quản trị) được thêm/sửa/xoá.
+-- Chạy lại nhiều lần vẫn an toàn.
+
+create or replace function public.can_write_docs() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select 'admin' = any(p.roles) or coalesce(u.name like 'BĐH%', false)
+                   from profiles p left join units u on u.id = p.unit_id
+                   where p.id = auth.uid() and p.is_active), false)
+$$;
+create or replace function public.can_read_docs() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and is_active)
+$$;
+
+create table if not exists public.doc_incoming (
+  id uuid primary key default gen_random_uuid(),
+  no int not null check (no > 0) unique,
+  received_date date not null,
+  issuer text not null default '',
+  code text not null default '',
+  issued_date date,
+  content text not null check (btrim(content) <> ''),
+  created_at timestamptz not null default now(),
+  created_by uuid default auth.uid() references auth.users(id),
+  updated_at timestamptz not null default now(),
+  updated_by uuid references auth.users(id)
+);
+create table if not exists public.doc_outgoing (
+  id uuid primary key default gen_random_uuid(),
+  no int not null check (no > 0) unique,
+  issued_date date not null,
+  code text not null default '',
+  content text not null check (btrim(content) <> ''),
+  recipients text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  created_by uuid default auth.uid() references auth.users(id),
+  updated_at timestamptz not null default now(),
+  updated_by uuid references auth.users(id)
+);
+create index if not exists doc_incoming_date on public.doc_incoming (received_date desc);
+create index if not exists doc_outgoing_date on public.doc_outgoing (issued_date desc);
+
+-- file đính kèm: một trong hai khoá ngoại; xoá chỉ đánh dấu deleted_at
+create table if not exists public.doc_files (
+  id uuid primary key default gen_random_uuid(),
+  incoming_id uuid references public.doc_incoming(id) on delete cascade,
+  outgoing_id uuid references public.doc_outgoing(id) on delete cascade,
+  storage_path text not null unique,
+  file_name text not null,
+  mime text not null default '',
+  size bigint not null default 0,
+  uploaded_at timestamptz not null default now(),
+  uploaded_by uuid default auth.uid() references auth.users(id),
+  deleted_at timestamptz,
+  check ((incoming_id is null) <> (outgoing_id is null))
+);
+create index if not exists doc_files_incoming on public.doc_files (incoming_id) where deleted_at is null;
+create index if not exists doc_files_outgoing on public.doc_files (outgoing_id) where deleted_at is null;
+
+-- danh sách gợi ý (đơn vị phát hành / nơi nhận) lưu riêng để không mất khi xoá văn bản
+create table if not exists public.doc_options (
+  kind text not null check (kind in ('den', 'di')),
+  value text not null check (btrim(value) <> ''),
+  primary key (kind, value)
+);
+
+-- cập nhật updated_at/updated_by
+create or replace function public.doc_touch() returns trigger
+language plpgsql set search_path = public as $$
+begin new.updated_at := now(); new.updated_by := coalesce(auth.uid(), new.updated_by); return new; end $$;
+drop trigger if exists doc_incoming_touch on public.doc_incoming;
+create trigger doc_incoming_touch before update on public.doc_incoming for each row execute function public.doc_touch();
+drop trigger if exists doc_outgoing_touch on public.doc_outgoing;
+create trigger doc_outgoing_touch before update on public.doc_outgoing for each row execute function public.doc_touch();
+drop trigger if exists doc_incoming_audit on public.doc_incoming;
+create trigger doc_incoming_audit after insert or update or delete on public.doc_incoming for each row execute function public.audit_row();
+drop trigger if exists doc_outgoing_audit on public.doc_outgoing;
+create trigger doc_outgoing_audit after insert or update or delete on public.doc_outgoing for each row execute function public.audit_row();
+
+alter table public.doc_incoming enable row level security;
+alter table public.doc_outgoing enable row level security;
+alter table public.doc_files enable row level security;
+alter table public.doc_options enable row level security;
+
+do $$ declare t text; begin
+  foreach t in array array['doc_incoming', 'doc_outgoing', 'doc_options'] loop
+    execute format('drop policy if exists %1$s_read on public.%1$s', t);
+    execute format('create policy %1$s_read on public.%1$s for select to authenticated using (public.can_read_docs())', t);
+    execute format('drop policy if exists %1$s_write on public.%1$s', t);
+    execute format('create policy %1$s_write on public.%1$s for all to authenticated using (public.can_write_docs()) with check (public.can_write_docs())', t);
+  end loop;
+end $$;
+drop policy if exists doc_files_read on public.doc_files;
+create policy doc_files_read on public.doc_files for select to authenticated using (deleted_at is null and public.can_read_docs());
+drop policy if exists doc_files_write on public.doc_files;
+create policy doc_files_write on public.doc_files for all to authenticated
+  using (public.can_write_docs())
+  with check (public.can_write_docs()
+              and (storage_path like coalesce(incoming_id, outgoing_id)::text || '/%'));
+grant select, insert, update, delete on public.doc_incoming, public.doc_outgoing, public.doc_files, public.doc_options to authenticated;
+grant execute on function public.can_write_docs(), public.can_read_docs() to authenticated;
+
+-- kho tệp
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('doc-files', 'doc-files', false, 20971520)
+on conflict (id) do update set public = false;
+drop policy if exists doc_files_obj_select on storage.objects;
+create policy doc_files_obj_select on storage.objects for select to authenticated
+  using (bucket_id = 'doc-files' and public.can_read_docs()
+         and ((storage.foldername(name))[1] in (select id::text from public.doc_incoming union all select id::text from public.doc_outgoing)));
+drop policy if exists doc_files_obj_insert on storage.objects;
+create policy doc_files_obj_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'doc-files' and public.can_write_docs()
+              and ((storage.foldername(name))[1] in (select id::text from public.doc_incoming union all select id::text from public.doc_outgoing)));
+
+-- ===== supabase/migrations/20261130000033_quyen_van_ban.sql =====
+-- Quyền cho sổ văn bản đến–đi: gán được cho vai trò ở màn Phân quyền.
+-- docs.view: xem; docs.write: thêm/sửa/xoá. Người thuộc đơn vị BĐH / Bộ phận vật tư vẫn được ghi (như trước).
+-- Chạy lại nhiều lần vẫn an toàn.
+insert into public.app_permissions (code, feature, label, sort_order) values
+  ('docs.view',  'Văn bản đến – đi', 'Xem sổ văn bản đến, văn bản đi và tệp đính kèm', 36),
+  ('docs.write', 'Văn bản đến – đi', 'Thêm, sửa, xoá văn bản đến / đi và tệp đính kèm', 37)
+on conflict (code) do update set feature = excluded.feature, label = excluded.label, sort_order = excluded.sort_order;
+
+-- vai trò hệ thống hiện có: ai cũng xem như trước; chỉ thêm quyền còn thiếu, giữ nguyên phần đã chỉnh
+update public.app_roles r
+set permissions = array(select distinct x from unnest(r.permissions || v.add) x order by 1)
+from (values ('requester', '{docs.view}'::text[]),
+             ('approver',  '{docs.view}'::text[]),
+             ('viewer',    '{docs.view}'::text[]),
+             ('vao_so',    '{docs.view,docs.write}'::text[])) v(code, add)
+where r.code = v.code and not (r.permissions @> v.add);
+
+create or replace function public.can_write_docs() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select 'admin' = any(p.roles) or coalesce(u.name like 'BĐH%', false)
+                   from profiles p left join units u on u.id = p.unit_id
+                   where p.id = auth.uid() and p.is_active), false)
+         or public.has_perm('docs.write')
+$$;
+create or replace function public.can_read_docs() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.has_perm('docs.view') or public.can_write_docs()
+$$;
