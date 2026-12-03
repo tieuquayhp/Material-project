@@ -31,7 +31,7 @@ export default async function DocListPage({ params, searchParams }: { params: Pr
   if (!can(me, "docs.view") && !(await canWriteDocs())) return <NoAccess what="sổ văn bản" />;
   const sb = await supabaseServer();
   const [{ data, error }, { data: fdata }, canWrite] = await Promise.all([
-    sb.from(cfg.table).select("id, no, code, content, received_date, issuer, issued_date, recipients").order(cfg.dateCol, { ascending: false }).order("no", { ascending: false }).limit(5000),
+    sb.from(cfg.table).select(cfg.cols).order(cfg.dateCol, { ascending: false }).order("no", { ascending: false }).limit(5000),
     sb.from("doc_files").select(`${cfg.fileFk}`).is("deleted_at", null).limit(20000),
     canWriteDocs(),
   ]);

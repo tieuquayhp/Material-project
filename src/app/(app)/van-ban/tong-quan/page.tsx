@@ -18,7 +18,7 @@ export default async function DocOverview() {
   const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const load = async (k: DocKind) => {
     const c = DOC_CFG[k];
-    const { data } = await sb.from(c.table).select("id, no, code, content, received_date, issuer, issued_date, recipients").order(c.dateCol, { ascending: false }).order("no", { ascending: false }).limit(5000);
+    const { data } = await sb.from(c.table).select(c.cols).order(c.dateCol, { ascending: false }).order("no", { ascending: false }).limit(5000);
     return (data ?? []) as unknown as DocRow[];
   };
   const [den, di] = await Promise.all([load("den"), load("di")]);
