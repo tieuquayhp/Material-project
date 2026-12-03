@@ -67,6 +67,8 @@ export type Perm =
   | "admin.catalog"
   | "contracts.view"
   | "contracts.write"
+  | "docs.view"
+  | "docs.write"
   | "tracking.import"
   | "volume.view";
 

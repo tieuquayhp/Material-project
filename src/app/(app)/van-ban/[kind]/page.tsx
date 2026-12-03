@@ -9,6 +9,8 @@ import { DocCopyCsv } from "@/components/doc-copy-csv";
 import { LiveSearchForm } from "@/components/live-search-form";
 import { Alert, Button, EmptyState, LinkButton, PageHeader, RowList, buttonCls, inputCls, rowLinkCls } from "@/components/ui";
 import { canWriteDocs } from "@/lib/doc-access";
+import { can, getMe } from "@/lib/data";
+import { NoAccess } from "@/components/no-access";
 
 type SP = Promise<Record<string, string | undefined>>;
 export const metadata = { title: "Sổ văn bản" };
@@ -25,6 +27,8 @@ export default async function DocListPage({ params, searchParams }: { params: Pr
   const fl = sp.tep ?? "";
   const from = sp.tu ?? "";
   const to = sp.den ?? "";
+  const me = await getMe();
+  if (!can(me, "docs.view") && !(await canWriteDocs())) return <NoAccess what="sổ văn bản" />;
   const sb = await supabaseServer();
   const [{ data, error }, { data: fdata }, canWrite] = await Promise.all([
     sb.from(cfg.table).select("id, no, code, content, received_date, issuer, issued_date, recipients").order(cfg.dateCol, { ascending: false }).order("no", { ascending: false }).limit(5000),

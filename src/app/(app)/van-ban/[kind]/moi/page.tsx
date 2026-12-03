@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui";
 export default async function NewDocPage({ params }: { params: Promise<{ kind: string }> }) {
   const { kind } = await params;
   if (!isKind(kind)) notFound();
-  if (!(await canWriteDocs())) return <NoAccess what="thêm văn bản (chỉ Ban điều hành vật tư)" />;
+  if (!(await canWriteDocs())) return <NoAccess what="thêm văn bản (cần quyền Thêm, sửa, xoá văn bản)" />;
   const sb = await supabaseServer();
   const cfg = DOC_CFG[kind];
   const [{ data: nos }, { data: opts }] = await Promise.all([
