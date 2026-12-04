@@ -42,7 +42,7 @@ export default async function MaterialDetailPage({ params }: { params: Promise<{
     sb
       .from("materials")
       .select(
-        "id, code, name, unit, group, is_steel, steel_length_m, steel_unit_weight, is_active, aliases, note, supplier_materials(id, unit_price, vat_rate, note, suppliers(id, code, name))",
+        "id, code, name, unit, group, is_steel, steel_length_m, steel_unit_weight, qty_owner_contract, is_active, aliases, note, supplier_materials(id, unit_price, vat_rate, note, suppliers(id, code, name))",
       )
       .eq("id", id)
       .maybeSingle(),
