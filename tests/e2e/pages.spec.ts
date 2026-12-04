@@ -8,6 +8,8 @@ const PAGES = [
   "/don-dat-hang",
   "/hop-dong",
   "/khoi-luong",
+  "/khoi-luong?gr=vt",
+  "/khoi-luong?gr=ncc",
   "/nha-cung-cap",
   "/vat-tu",
   "/thu-tuc",
@@ -21,7 +23,7 @@ test("các trang chính mở được, không lỗi, không tràn ngang", async 
   for (const path of PAGES) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBeLessThan(400);
-    await expect(page).toHaveURL(new RegExp(path));
+    await expect(page).toHaveURL(new RegExp(path.replace("?", "\\?")));
     await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, `${path} tràn ngang ${overflow}px`).toBeLessThanOrEqual(1);

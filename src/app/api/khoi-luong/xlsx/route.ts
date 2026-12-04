@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { supabaseServer } from "@/lib/supabase/server";
-import { FLAG_LABEL, loadVolume, parseVolumeFilter } from "@/lib/volume";
+import { FLAG_LABEL, loadVolume, materialKey, ownerRatio, parseVolumeFilter, suppliedByMaterial } from "@/lib/volume";
 import { vi } from "@/lib/i18n/vi";
 
 export const runtime = "nodejs";
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
 
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Khối lượng", { views: [{ state: "frozen", ySplit: 3 }] });
-  const cols: { header: string; key: string; width: number; num?: boolean; date?: boolean }[] = [
+  const cols: { header: string; key: string; width: number; num?: boolean; date?: boolean; pct?: boolean }[] = [
     { header: "TT", key: "tt", width: 6 },
     { header: "Công ty", key: "cty", width: 8 },
     { header: "Mã NCC", key: "ma", width: 14 },
@@ -43,6 +43,8 @@ export async function GET(req: Request) {
     { header: "Đã đặt", key: "dat", width: 12, num: true },
     { header: "KL hợp đồng", key: "hd", width: 14, num: true },
     { header: "Còn lại", key: "con", width: 12, num: true },
+    { header: "KL HĐ với CĐT", key: "cdt", width: 14, num: true },
+    { header: "Tỉ lệ đã cấp / HĐ CĐT", key: "tl", width: 14, pct: true },
     { header: "Trạng thái", key: "tt2", width: 18 },
   ];
   ws.columns = cols.map((c) => ({ key: c.key, width: c.width }));
@@ -63,7 +65,16 @@ export async function GET(req: Request) {
   });
   head.height = 30;
 
-  rows.forEach((r, i) => {
+  // nhóm theo NCC / vật tư: xếp các dòng cùng nhóm liền nhau
+  const supBy = suppliedByMaterial(rows);
+  const sorted = f.gr
+    ? [...rows].sort((a, b) =>
+        f.gr === "ncc"
+          ? (a.supplier_name ?? "").localeCompare(b.supplier_name ?? "", "vi") || (a.item_name ?? "").localeCompare(b.item_name ?? "", "vi")
+          : (a.item_name ?? "").localeCompare(b.item_name ?? "", "vi") || (a.supplier_name ?? "").localeCompare(b.supplier_name ?? "", "vi"),
+      )
+    : rows;
+  sorted.forEach((r, i) => {
     const row = ws.addRow({
       tt: i + 1,
       cty: r.company_code,
@@ -79,6 +90,8 @@ export async function GET(req: Request) {
       dat: r.qty_ordered,
       hd: r.flag === "unlimited" ? "Không giới hạn" : r.qty_contract,
       con: r.qty_remaining,
+      cdt: r.qty_owner,
+      tl: ownerRatio(supBy.get(materialKey(r)) ?? 0, r.qty_owner),
       tt2: FLAG_LABEL[r.flag],
     });
     if (r.flag === "over") row.eachCell((c) => (c.font = { color: { argb: "FFB91C1C" } }));
@@ -87,6 +100,7 @@ export async function GET(req: Request) {
     const col = ws.getColumn(i + 1);
     if (c.num) col.numFmt = NUM;
     if (c.date) col.numFmt = "dd/mm/yyyy";
+    if (c.pct) col.numFmt = "0.0%";
   });
   const last = ws.rowCount;
   for (let r = 3; r <= last; r++)

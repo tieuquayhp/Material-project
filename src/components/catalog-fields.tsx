@@ -10,6 +10,7 @@ export type MaterialRow = {
   is_steel: boolean;
   steel_length_m: number | null;
   steel_unit_weight: number | null;
+  qty_owner_contract?: number | null;
   is_active: boolean;
   aliases: string[];
   note: string | null;
@@ -44,6 +45,14 @@ export function MaterialFields({ m }: { m?: MaterialRow }) {
           name="steel_unit_weight"
           inputMode="decimal"
           defaultValue={m?.steel_unit_weight ?? ""}
+          className={inputCls}
+        />
+      </Field>
+      <Field label="KL hợp đồng với CĐT" hint="Theo đơn vị tính, cả dự án; dùng tính tỉ lệ ở trang Khối lượng">
+        <input
+          name="qty_owner_contract"
+          inputMode="decimal"
+          defaultValue={m?.qty_owner_contract ?? ""}
           className={inputCls}
         />
       </Field>

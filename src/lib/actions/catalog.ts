@@ -31,6 +31,7 @@ export async function saveMaterial(_: FormState, fd: FormData): Promise<FormStat
     is_steel: bool(fd, "is_steel"),
     steel_length_m: num(fd, "steel_length_m"),
     steel_unit_weight: num(fd, "steel_unit_weight"),
+    qty_owner_contract: num(fd, "qty_owner_contract"),
     is_active: bool(fd, "is_active"),
     note: str(fd, "note") || null,
     // tên vật tư hay có dấu phẩy (vd "khổ 1,2m") nên chỉ tách theo chấm phẩy hoặc xuống dòng
@@ -42,6 +43,7 @@ export async function saveMaterial(_: FormState, fd: FormData): Promise<FormStat
   if (!row.name || !row.unit) return fail("VALIDATION", "Cần nhập tên và đơn vị tính");
   if ([row.steel_length_m, row.steel_unit_weight].some((v) => v != null && !(v > 0)))
     return fail("VALIDATION", "Chiều dài và đơn trọng phải là số dương");
+  if (row.qty_owner_contract != null && !(row.qty_owner_contract >= 0)) return fail("VALIDATION", "Khối lượng hợp đồng với CĐT phải là số không âm");
   const sb = await supabaseServer();
   const id = str(fd, "id");
   if (id) {

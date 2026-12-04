@@ -1,9 +1,10 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { allCompanies, can, getMe } from "@/lib/data";
 import { NoAccess } from "@/components/no-access";
 import { formatDate, formatNumber } from "@/lib/format";
-import { FLAG_LABEL, loadVolume, parseVolumeFilter, volumeQuery, type VolumeFlag, type VolumeRow } from "@/lib/volume";
+import { FLAG_LABEL, loadVolume, materialKey, ownerRatio, parseVolumeFilter, suppliedByMaterial, volumeQuery, type VolumeFlag, type VolumeRow } from "@/lib/volume";
 import { Icon } from "@/components/icons";
 import { MobileFilters } from "@/components/mobile-filters";
 import { Alert, Button, Card, EmptyState, PageHeader, SectionTitle, StatusBadge, buttonCls, cx, inputCls } from "@/components/ui";
@@ -13,8 +14,10 @@ import { LiveSearchForm } from "@/components/live-search-form";
 export const metadata = { title: "Khối lượng" };
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const PAGE = 50;
+const GROUP_PAGE = 15;
 
 const n = (v: number | null) => (v == null ? "—" : formatNumber(Math.round(v * 1000) / 1000));
+const pct = (v: number | null) => (v == null ? "—" : `${(Math.round(v * 1000) / 10).toLocaleString("vi-VN")}%`);
 const detailHref = (r: VolumeRow, qs: string) =>
   r.supplier_id && r.material_id ? `/khoi-luong/${r.supplier_id}/${r.material_id}${qs ? `?${qs}` : ""}` : null;
 
@@ -47,14 +50,124 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
   const period = !!(f.tu || f.den);
   const count = (fl: VolumeFlag) => all.filter((r) => r.flag === fl).length;
   const totalAmount = rows.reduce((a, r) => a + r.amount_cum, 0);
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
-  const shown = rows.slice((page - 1) * PAGE, page * PAGE);
+  const supByMat = suppliedByMaterial(rows);
+  const ratioOf = (r: VolumeRow) => ownerRatio(supByMat.get(materialKey(r)) ?? 0, r.qty_owner);
+  type Group = { key: string; title: string; sub: string; unit: string; rows: VolumeRow[]; amount: number; supplied: number; ordered: number; contract: number | null; owner: number | null };
+  const groups: Group[] = [];
+  if (f.gr) {
+    const idx = new Map<string, Group>();
+    for (const r of rows) {
+      const key = f.gr === "ncc" ? (r.supplier_id ?? r.supplier_name ?? "") : materialKey(r);
+      let g = idx.get(key);
+      if (!g) {
+        g = { key, title: (f.gr === "ncc" ? r.supplier_name : r.item_name) ?? "—", sub: "", unit: f.gr === "vt" ? r.unit : "", rows: [], amount: 0, supplied: 0, ordered: 0, contract: 0, owner: f.gr === "vt" ? r.qty_owner : null };
+        idx.set(key, g);
+        groups.push(g);
+      }
+      g.rows.push(r);
+      g.amount += r.amount_cum;
+      g.supplied += r.qty_supplied_cum;
+      g.ordered += r.qty_ordered;
+      // tổng hợp đồng NCC chỉ có nghĩa khi mọi dòng đều có số và không "không giới hạn"
+      g.contract = g.contract == null || r.qty_contract == null || r.flag === "unlimited" ? null : g.contract + r.qty_contract;
+    }
+    groups.sort((a, b) => a.title.localeCompare(b.title, "vi"));
+    groups.forEach((g) => (g.sub = f.gr === "ncc" ? `${formatNumber(g.rows.length)} dòng vật tư` : `${formatNumber(g.rows.length)} dòng NCC × công ty`));
+  }
+  const pages = Math.max(1, Math.ceil((f.gr ? groups.length : rows.length) / (f.gr ? GROUP_PAGE : PAGE)));
+  const shown = f.gr ? rows : rows.slice((page - 1) * PAGE, page * PAGE);
+  const shownGroups = groups.slice((page - 1) * GROUP_PAGE, page * GROUP_PAGE);
   const link = (patch: Record<string, string>) => {
     const u = new URLSearchParams(qs);
     Object.entries(patch).forEach(([k, v]) => (v ? u.set(k, v) : u.delete(k)));
     return `?${u.toString()}`;
   };
   const filtered = !!qs;
+
+  const ratioCell = (v: number | null) => <span className={cx(v != null && v > 1 && "font-semibold text-red-600")}>{pct(v)}</span>;
+  const card = (r: VolumeRow) => {
+    const href = detailHref(r, qs);
+    const body = (
+      <div className={cx("flex flex-col gap-2 rounded-xl border bg-[var(--surface)] p-3", r.flag === "over" ? "border-red-500/40" : "border-[var(--line)]")}>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-semibold break-words">{r.item_name}</p>
+            <p className="text-xs text-[var(--muted)] break-words">
+              {r.supplier_name} · {r.company_code}
+            </p>
+          </div>
+          <StatusBadge status={r.flag} label={FLAG_LABEL[r.flag]} />
+        </div>
+        <dl className="num grid grid-cols-3 gap-2 text-xs">
+          <div>
+            <dt className="text-[var(--muted)]">Lũy kế cấp</dt>
+            <dd className="text-sm font-semibold">{n(r.qty_supplied_cum)}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--muted)]">Hợp đồng</dt>
+            <dd className="text-sm font-semibold">{r.flag === "unlimited" ? "∞" : n(r.qty_contract)}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--muted)]">Còn lại</dt>
+            <dd className={cx("text-sm font-semibold", (r.qty_remaining ?? 0) < 0 && "text-red-600")}>{n(r.qty_remaining)}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--muted)]">Đã đặt</dt>
+            <dd>{n(r.qty_ordered)}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--muted)]">HĐ CĐT</dt>
+            <dd>{n(r.qty_owner)}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--muted)]">Tỉ lệ cấp / CĐT</dt>
+            <dd>{ratioCell(ratioOf(r))}</dd>
+          </div>
+          {period && (
+            <div>
+              <dt className="text-[var(--muted)]">Trong kỳ</dt>
+              <dd>{n(r.qty_in_period)}</dd>
+            </div>
+          )}
+          <div>
+            <dt className="text-[var(--muted)]">Giá trị</dt>
+            <dd>{formatNumber(Math.round(r.amount_cum))}</dd>
+          </div>
+        </dl>
+      </div>
+    );
+    return href ? <Link href={href}>{body}</Link> : body;
+  };
+  const tableRow = (r: VolumeRow, i: number) => {
+    const href = detailHref(r, qs);
+    return (
+      <tr key={i} className={cx("border-b border-[var(--line)] last:border-0", r.flag === "over" && "bg-red-500/5")}>
+        <td className={cx("px-3 py-2", f.gr === "ncc" && "pl-6")}>{r.supplier_name}</td>
+        <td className={cx("px-3 py-2", f.gr === "vt" && "pl-6")}>
+          {href ? (
+            <Link href={href} className="text-[var(--link)] underline-offset-2 hover:underline">
+              {r.item_name}
+            </Link>
+          ) : (
+            r.item_name
+          )}
+        </td>
+        <td className="px-3 py-2">{r.company_code}</td>
+        <td className="px-3 py-2">{r.unit}</td>
+        {period && <td className="num px-3 py-2 text-right">{n(r.qty_in_period)}</td>}
+        <td className="num px-3 py-2 text-right font-semibold">{n(r.qty_supplied_cum)}</td>
+        <td className="num px-3 py-2 text-right">{formatNumber(Math.round(r.amount_cum))}</td>
+        <td className="num px-3 py-2 text-right">{n(r.qty_ordered)}</td>
+        <td className="num px-3 py-2 text-right">{r.flag === "unlimited" ? "Không giới hạn" : n(r.qty_contract)}</td>
+        <td className={cx("num px-3 py-2 text-right", (r.qty_remaining ?? 0) < 0 && "font-semibold text-red-600")}>{n(r.qty_remaining)}</td>
+        <td className="num px-3 py-2 text-right">{n(r.qty_owner)}</td>
+        <td className="num px-3 py-2 text-right">{ratioCell(ratioOf(r))}</td>
+        <td className="px-3 py-2">
+          <StatusBadge status={r.flag} label={FLAG_LABEL[r.flag]} />
+        </td>
+      </tr>
+    );
+  };
 
   return (
     <section className="flex flex-col gap-4">
@@ -95,7 +208,7 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
       <LiveSearchForm role="search" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:grid-cols-2 lg:grid-cols-4">
         {f.vt && <input type="hidden" name="vt" value={f.vt} />}
         <input name="q" type="search" defaultValue={f.q} placeholder="Tìm NCC, vật tư…" className={inputCls} aria-label="Tìm" />
-        <MobileFilters active={[f.ncc.length > 0, f.cty, f.hd, f.co, f.tu, f.den].filter(Boolean).length}>
+        <MobileFilters active={[f.ncc.length > 0, f.cty, f.hd, f.co, f.tu, f.den, f.gr].filter(Boolean).length}>
           <SupplierMultiSelect suppliers={sups.data ?? []} value={f.ncc} />
           {seesAll && (
             <select name="cty" defaultValue={f.cty} className={inputCls} aria-label="Công ty">
@@ -117,6 +230,11 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
               ))}
             </select>
           )}
+          <select name="gr" defaultValue={f.gr} className={inputCls} aria-label="Nhóm theo">
+            <option value="">Không nhóm</option>
+            <option value="ncc">Nhóm theo nhà cung cấp</option>
+            <option value="vt">Nhóm theo vật tư</option>
+          </select>
           <select name="co" defaultValue={f.co} className={inputCls} aria-label="Cảnh báo">
             <option value="">Mọi trạng thái</option>
             {(Object.entries(FLAG_LABEL) as [VolumeFlag, string][]).map(([k, v]) => (
@@ -161,51 +279,18 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
         <>
           {/* điện thoại: dạng thẻ */}
           <ul className="flex flex-col gap-2 sm:hidden">
-            {shown.map((r, i) => {
-              const href = detailHref(r, qs);
-              const body = (
-                <div className={cx("flex flex-col gap-2 rounded-xl border bg-[var(--surface)] p-3", r.flag === "over" ? "border-red-500/40" : "border-[var(--line)]")}>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-semibold break-words">{r.item_name}</p>
-                      <p className="text-xs text-[var(--muted)] break-words">
-                        {r.supplier_name} · {r.company_code}
-                      </p>
-                    </div>
-                    <StatusBadge status={r.flag} label={FLAG_LABEL[r.flag]} />
-                  </div>
-                  <dl className="num grid grid-cols-3 gap-2 text-xs">
-                    <div>
-                      <dt className="text-[var(--muted)]">Lũy kế cấp</dt>
-                      <dd className="text-sm font-semibold">{n(r.qty_supplied_cum)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--muted)]">Hợp đồng</dt>
-                      <dd className="text-sm font-semibold">{r.flag === "unlimited" ? "∞" : n(r.qty_contract)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--muted)]">Còn lại</dt>
-                      <dd className={cx("text-sm font-semibold", (r.qty_remaining ?? 0) < 0 && "text-red-600")}>{n(r.qty_remaining)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--muted)]">Đã đặt</dt>
-                      <dd>{n(r.qty_ordered)}</dd>
-                    </div>
-                    {period && (
-                      <div>
-                        <dt className="text-[var(--muted)]">Trong kỳ</dt>
-                        <dd>{n(r.qty_in_period)}</dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt className="text-[var(--muted)]">Giá trị</dt>
-                      <dd>{formatNumber(Math.round(r.amount_cum))}</dd>
-                    </div>
-                  </dl>
-                </div>
-              );
-              return <li key={i}>{href ? <Link href={href}>{body}</Link> : body}</li>;
-            })}
+            {f.gr
+              ? shownGroups.flatMap((g) => [
+                  <li key={`g-${g.key}`} className="mt-2 rounded-lg bg-[var(--surface-2)] px-3 py-2 text-sm">
+                    <p className="font-semibold break-words">{g.title}</p>
+                    <p className="num text-xs text-[var(--muted)]">
+                      {g.sub} · Giá trị {formatNumber(Math.round(g.amount))}
+                      {f.gr === "vt" && ` · Cấp ${n(g.supplied)} ${g.unit}${g.owner != null ? ` / HĐ CĐT ${n(g.owner)} (${pct(ownerRatio(g.supplied, g.owner))})` : ""}`}
+                    </p>
+                  </li>,
+                  ...g.rows.map((r, i) => <li key={`${g.key}-${i}`}>{card(r)}</li>),
+                ])
+              : shown.map((r, i) => <li key={i}>{card(r)}</li>)}
           </ul>
 
           {/* máy tính: dạng bảng */}
@@ -224,40 +309,40 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
                     <th className="px-3 py-2 text-right font-semibold">Đã đặt</th>
                     <th className="px-3 py-2 text-right font-semibold">Hợp đồng</th>
                     <th className="px-3 py-2 text-right font-semibold">Còn lại</th>
+                    <th className="px-3 py-2 text-right font-semibold">KL HĐ với CĐT</th>
+                    <th
+                      className="px-3 py-2 text-right font-semibold"
+                      title="Tổng đã cấp của vật tư (mọi nhà cung cấp, mọi công ty theo bộ lọc hiện tại) chia KL hợp đồng với chủ đầu tư"
+                    >
+                      Tỉ lệ cấp / HĐ CĐT
+                    </th>
                     <th className="px-3 py-2 font-semibold">Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((r, i) => {
-                    const href = detailHref(r, qs);
-                    return (
-                      <tr key={i} className={cx("border-b border-[var(--line)] last:border-0", r.flag === "over" && "bg-red-500/5")}>
-                        <td className="px-3 py-2">{r.supplier_name}</td>
-                        <td className="px-3 py-2">
-                          {href ? (
-                            <Link href={href} className="text-[var(--link)] underline-offset-2 hover:underline">
-                              {r.item_name}
-                            </Link>
-                          ) : (
-                            r.item_name
-                          )}
-                        </td>
-                        <td className="px-3 py-2">{r.company_code}</td>
-                        <td className="px-3 py-2">{r.unit}</td>
-                        {period && <td className="num px-3 py-2 text-right">{n(r.qty_in_period)}</td>}
-                        <td className="num px-3 py-2 text-right font-semibold">{n(r.qty_supplied_cum)}</td>
-                        <td className="num px-3 py-2 text-right">{formatNumber(Math.round(r.amount_cum))}</td>
-                        <td className="num px-3 py-2 text-right">{n(r.qty_ordered)}</td>
-                        <td className="num px-3 py-2 text-right">{r.flag === "unlimited" ? "Không giới hạn" : n(r.qty_contract)}</td>
-                        <td className={cx("num px-3 py-2 text-right", (r.qty_remaining ?? 0) < 0 && "font-semibold text-red-600")}>
-                          {n(r.qty_remaining)}
-                        </td>
-                        <td className="px-3 py-2">
-                          <StatusBadge status={r.flag} label={FLAG_LABEL[r.flag]} />
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {f.gr
+                    ? shownGroups.map((g) => (
+                        <Fragment key={g.key}>
+                          <tr className="border-b border-[var(--line)] bg-[var(--surface-2)] font-semibold">
+                            <td className="px-3 py-2" colSpan={3}>
+                              {g.title}
+                              <span className="ml-2 text-xs font-normal text-[var(--muted)]">{g.sub}</span>
+                            </td>
+                            <td className="px-3 py-2">{g.unit}</td>
+                            {period && <td />}
+                            <td className="num px-3 py-2 text-right">{f.gr === "vt" ? n(g.supplied) : ""}</td>
+                            <td className="num px-3 py-2 text-right">{formatNumber(Math.round(g.amount))}</td>
+                            <td className="num px-3 py-2 text-right">{f.gr === "vt" ? n(g.ordered) : ""}</td>
+                            <td className="num px-3 py-2 text-right">{f.gr === "vt" ? n(g.contract) : ""}</td>
+                            <td />
+                            <td className="num px-3 py-2 text-right">{f.gr === "vt" ? n(g.owner) : ""}</td>
+                            <td className="num px-3 py-2 text-right">{f.gr === "vt" ? ratioCell(ownerRatio(g.supplied, g.owner)) : ""}</td>
+                            <td />
+                          </tr>
+                          {g.rows.map((r, i) => tableRow(r, i))}
+                        </Fragment>
+                      ))
+                    : shown.map((r, i) => tableRow(r, i))}
                 </tbody>
               </table>
             </div>
