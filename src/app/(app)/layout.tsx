@@ -60,6 +60,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           } as NavItem,
         ]
       : []),
+    ...(can(me, "payments.view") || can(me, "payments.write")
+      ? [
+          {
+            href: "/ho-so-thanh-toan",
+            label: "Hồ sơ thanh toán",
+            short: "Hồ sơ TT",
+            icon: "clipboard",
+          } as NavItem,
+        ]
+      : []),
     ...(can(me, "docs.view") || can(me, "docs.write")
       ? [
           {

@@ -11,6 +11,7 @@ const PAGES = [
   "/khoi-luong?gr=vt",
   "/khoi-luong?gr=ncc",
   "/nha-cung-cap",
+  "/ho-so-thanh-toan",
   "/vat-tu",
   "/thu-tuc",
   "/thong-bao",
