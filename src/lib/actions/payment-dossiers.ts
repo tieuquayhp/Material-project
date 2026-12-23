@@ -6,10 +6,13 @@ import { fail, ok, type ActionResult } from "./result";
 import { fromDbError } from "./db-error";
 
 const PAGE = "/ho-so-thanh-toan";
-const dossierSchema = z.object({
-  supplierId: z.string().uuid("Chưa chọn nhà cung cấp"),
-  dot: z.string().trim().min(1, "Chưa nhập đợt thanh toán").max(40, "Tên đợt tối đa 40 ký tự"),
-});
+const dossierSchema = z
+  .object({
+    supplierId: z.string().uuid().optional(),
+    supplierName: z.string().trim().max(200, "Tên nhà cung cấp tối đa 200 ký tự").optional(),
+    dot: z.string().trim().min(1, "Chưa nhập đợt thanh toán").max(40, "Tên đợt tối đa 40 ký tự"),
+  })
+  .refine((v) => v.supplierId || (v.supplierName && v.supplierName.trim()), { message: "Chưa chọn nhà cung cấp", path: ["supplierId"] });
 const fileSchema = z.object({
   path: z.string().min(3).max(500),
   name: z.string().trim().min(1).max(255),
@@ -22,7 +25,22 @@ export async function saveDossier(id: string | null, input: unknown): Promise<Ac
   const p = dossierSchema.safeParse(input);
   if (!p.success) return fail("VALIDATION", p.error.issues[0]?.message);
   const sb = await supabaseServer();
-  const row = { supplier_id: p.data.supplierId, dot: p.data.dot };
+  let supplierId = p.data.supplierId ?? "";
+  if (!supplierId) {
+    // nhà cung cấp chưa có: dùng cái trùng tên (không phân biệt hoa thường) hoặc thêm mới theo tên đã nhập
+    const name = (p.data.supplierName ?? "").replace(/\s+/g, " ").trim();
+    const { data: found } = await sb.from("suppliers").select("id").ilike("name", name.replace(/[\\%_]/g, "\\$&")).limit(1);
+    if (found?.length) supplierId = found[0].id as string;
+    else {
+      const { data: ins, error: e } = await sb.from("suppliers").insert({ name }).select("id").single();
+      if (e) {
+        if (e.code === "42501") return fail("NOT_ALLOWED", "Nhà cung cấp này chưa có trong danh mục và bạn chưa có quyền thêm mới. Hãy chọn nhà cung cấp có sẵn hoặc nhờ quản trị thêm.");
+        return fromDbError(e);
+      }
+      supplierId = ins.id as string;
+    }
+  }
+  const row = { supplier_id: supplierId, dot: p.data.dot };
   const q = id
     ? sb.from("payment_dossiers").update(row).eq("id", id).select("id").single()
     : sb.from("payment_dossiers").insert(row).select("id").single();
