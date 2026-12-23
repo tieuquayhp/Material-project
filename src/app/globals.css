@@ -1,38 +1,40 @@
 @import "tailwindcss";
 
-/* Bảng màu: xanh navy doanh nghiệp, nền xám lạnh, viền đủ đậm để thấy rõ ngoài công trường */
+/* Bảng màu theo giao diện mẫu: nền trắng, thanh trên cùng xanh đậm, nút và liên kết xanh dương */
 :root {
-  --bg: #f4f6fa;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #eef2f7;
-  --fg: #0f172a;
-  --muted: #526077;
-  --line: #d5dce6;
-  --accent: #1e3a5f;
-  --accent-hover: #172e4c;
+  --surface-2: #f1f3f7;
+  --fg: #121826;
+  --muted: #525c70;
+  --line: #d5dae4;
+  --top: #14327f;
+  --top-ink: #d3defc;
+  --accent: #1e47b5;
+  --accent-hover: #173a96;
   --on-accent: #ffffff;
-  --accent-soft: #e4ecf6;
-  --link: #1d4ed8;
-  --danger: #b91c1c;
-  --ring: #2563eb;
+  --accent-soft: #e8eefc;
+  --link: #1e47b5;
+  --danger: #c62222;
+  --ring: #4a7be8;
   --tabbar-h: 0px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b1220;
-    --surface: #131c2e;
-    --surface-2: #1a2538;
-    --fg: #e6ebf3;
-    --muted: #9aa8bd;
-    --line: #2a3850;
-    --accent: #9cc0f0;
-    --accent-hover: #b6d1f5;
-    --on-accent: #0b1220;
-    --accent-soft: #1c2c45;
-    --link: #93c5fd;
-    --danger: #fca5a5;
-    --ring: #93c5fd;
+    --bg: #0e131f;
+    --surface: #131a29;
+    --surface-2: #192132;
+    --fg: #eef1f8;
+    --muted: #a9b3c7;
+    --line: #2d374b;
+    --accent: #6d95ff;
+    --accent-hover: #8aaaff;
+    --on-accent: #0e131f;
+    --accent-soft: #1b2744;
+    --link: #8aaaff;
+    --danger: #ff7b73;
+    --ring: #c0d4ff;
     color-scheme: dark;
   }
 }
