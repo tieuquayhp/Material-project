@@ -90,57 +90,57 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
-          <Link href="/tong-quan" className="flex min-w-0 items-center gap-2.5" title="Tổng quan">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo-bdcc.png"
-              alt="BDCC"
-              width={56}
-              height={28}
-              className="h-7 w-14 shrink-0 rounded-md bg-white object-contain p-0.5"
-            />
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate text-sm font-bold">{vi.app.name}</span>
-              <span className="hidden truncate text-xs text-[var(--muted)] lg:block">
-                {vi.app.project}
+      <header className="sticky top-0 z-20 bg-[var(--top)] text-white">
+        <div className="mx-auto max-w-6xl px-4">
+          <div className="flex h-14 items-center gap-4">
+            <Link href="/tong-quan" className="flex min-w-0 items-center gap-2.5" title="Tổng quan">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-bdcc.png"
+                alt="BDCC"
+                width={56}
+                height={28}
+                className="h-7 w-14 shrink-0 rounded-md bg-white object-contain p-0.5"
+              />
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-sm font-bold">{vi.app.name}</span>
+                <span className="hidden truncate text-xs text-[var(--top-ink)] lg:block">
+                  {vi.app.project}
+                </span>
               </span>
-            </span>
-          </Link>
-          <div className="ml-2">
-            <MainNav items={nav} variant="top" />
-          </div>
-          {me && (
-            <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
-              <NotificationBell unread={bell.unread} items={bell.items} />
-              <form action={signOut} className="flex min-w-0 items-center gap-2">
-                <span className="hidden min-w-0 text-right leading-tight md:block">
-                  <span className="block truncate text-sm font-semibold">
-                    {me.fullName || me.email}
-                  </span>
-                  {me.unitName && (
-                    <span className="block truncate text-xs text-[var(--muted)]">
-                      {me.unitName}
+            </Link>
+            {me && (
+              <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
+                <NotificationBell unread={bell.unread} items={bell.items} />
+                <form action={signOut} className="flex min-w-0 items-center gap-2">
+                  <span className="hidden min-w-0 text-right leading-tight md:block">
+                    <span className="block truncate text-sm font-semibold">
+                      {me.fullName || me.email}
                     </span>
-                  )}
-                </span>
-                <span
-                  className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-sm font-bold text-[var(--accent)]"
-                  aria-hidden="true"
-                >
-                  {initials}
-                </span>
-                <button
-                  title="Đăng xuất"
-                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
-                >
-                  <Icon name="logout" />
-                  <span className="sr-only">Đăng xuất</span>
-                </button>
-              </form>
-            </div>
-          )}
+                    {me.unitName && (
+                      <span className="block truncate text-xs text-[var(--top-ink)]">
+                        {me.unitName}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-sm font-bold text-white"
+                    aria-hidden="true"
+                  >
+                    {initials}
+                  </span>
+                  <button
+                    title="Đăng xuất"
+                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-[var(--top-ink)] transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    <Icon name="logout" />
+                    <span className="sr-only">Đăng xuất</span>
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+          <MainNav items={nav} variant="top" />
         </div>
       </header>
       <MainNav items={nav} variant="bottom" />

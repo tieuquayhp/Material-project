@@ -24,7 +24,7 @@ export function MainNav({ items, variant }: { items: NavItem[]; variant: "top" |
   const path = usePathname();
   if (variant === "top")
     return (
-      <nav aria-label="Điều hướng chính" className="hidden gap-1 sm:flex">
+      <nav aria-label="Điều hướng chính" className="hidden gap-1 overflow-x-auto [scrollbar-width:none] sm:flex">
         {items.map((n) => {
           const on = isOn(path, n);
           return (
@@ -33,10 +33,10 @@ export function MainNav({ items, variant }: { items: NavItem[]; variant: "top" |
               href={n.href}
               aria-current={on ? "page" : undefined}
               className={cx(
-                "inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors duration-150",
+                "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-t-lg px-4 text-[15px] font-semibold transition-colors duration-150",
                 on
-                  ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                  : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]",
+                  ? "bg-[var(--bg)] text-[var(--fg)]"
+                  : "text-[var(--top-ink)] hover:bg-white/10 hover:text-white",
               )}
             >
               {n.icon && <Icon name={n.icon} />}
@@ -108,7 +108,7 @@ export function SubTabs({ items, label = "Mục quản trị" }: { items: NavIte
   }, [path]);
   return (
     <nav ref={ref} aria-label={label} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
-      <div className="flex w-max gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
+      <div className="flex w-max gap-1 border-b border-[var(--line)]">
         {items.map((t) => {
           const on = isOn(path, t);
           return (
@@ -117,10 +117,10 @@ export function SubTabs({ items, label = "Mục quản trị" }: { items: NavIte
               href={t.href}
               aria-current={on ? "page" : undefined}
               className={cx(
-                "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-150",
+                "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-150",
                 on
-                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
-                  : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]",
+                  ? "border-[var(--accent)] text-[var(--fg)]"
+                  : "border-transparent text-[var(--muted)] hover:text-[var(--fg)]",
               )}
             >
               {t.label}

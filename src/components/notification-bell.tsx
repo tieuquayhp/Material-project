@@ -46,7 +46,7 @@ export function NotificationBell({ unread, items }: { unread: number; items: Not
         aria-expanded={open}
         aria-haspopup="true"
         title="Thông báo"
-        className="relative inline-flex size-10 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
+        className="relative inline-flex size-10 items-center justify-center rounded-lg text-[var(--top-ink)] transition-colors hover:bg-white/10 hover:text-white"
       >
         <Icon name="bell" className="size-5" />
         <span className="sr-only">Thông báo{unread ? `, ${unread} chưa đọc` : ""}</span>

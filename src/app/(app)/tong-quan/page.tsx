@@ -3,7 +3,8 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { vi } from "@/lib/i18n/vi";
 import { formatNumber } from "@/lib/format";
 import { can, getMe } from "@/lib/data";
-import { loadVolume, parseVolumeFilter, type VolumeRow } from "@/lib/volume";
+import { loadVolume, materialKey, ownerRatio, parseVolumeFilter, suppliedByMaterial, type VolumeRow } from "@/lib/volume";
+import { VolumeBar } from "@/components/volume-bar";
 import { Card, EmptyState, PageHeader, SectionTitle, cx, statusDot } from "@/components/ui";
 
 const STATUSES = ["draft", "in_review", "approved", "ordered", "delivered", "cancelled"] as const;
@@ -96,6 +97,21 @@ function MaterialStats({
     .filter((r) => r.flag === "over")
     .sort((a, b) => (a.qty_remaining ?? 0) - (b.qty_remaining ?? 0))
     .slice(0, 5);
+  // vật tư có KL hợp đồng CĐT: tỉ lệ đã cấp, xếp cao nhất trước
+  const supplied = suppliedByMaterial(rows);
+  const mats = new Map<string, { name: string; unit: string; owner: number; had: number }>();
+  for (const r of rows) {
+    const k = materialKey(r);
+    if (r.qty_owner && !mats.has(k)) mats.set(k, { name: r.item_name ?? "—", unit: r.unit, owner: r.qty_owner, had: supplied.get(k) ?? 0 });
+  }
+  const matList = [...mats.values()].sort((a, b) => (ownerRatio(b.had, b.owner) ?? 0) - (ownerRatio(a.had, a.owner) ?? 0));
+  const nearOwner = matList.filter((m) => m.had / m.owner >= 0.9);
+  // "Cần chú ý": chỉ nêu điều có trong dữ liệu; [tông, nội dung, liên kết]
+  const notes: ["o" | "w", string, string][] = [
+    ...(cnt("over") ? ([["o", `${formatNumber(cnt("over"))} dòng NCC × vật tư đã vượt khối lượng hợp đồng.`, "/khoi-luong?co=over"]] as ["o", string, string][]) : []),
+    ...(cnt("outside_contract") ? ([["w", `${formatNumber(cnt("outside_contract"))} dòng cấp ngoài hợp đồng.`, "/khoi-luong?co=outside_contract"]] as ["w", string, string][]) : []),
+    ...nearOwner.map((m): ["o" | "w", string, string] => [m.had / m.owner > 1 ? "o" : "w", `${m.name} đã cấp ${formatNumber(Math.round((m.had / m.owner) * 100))}% khối lượng hợp đồng với chủ đầu tư.`, "/khoi-luong?gr=vt"]),
+  ];
   // [nhãn, giá trị, liên kết, màu chữ, rộng gấp đôi trên điện thoại]
   const tiles: [string, string, string | null, string?, boolean?][] = [
     ...(catalogCount != null ? ([["Vật tư trong danh mục", formatNumber(catalogCount), "/vat-tu"]] as [string, string, string][]) : []),
@@ -110,6 +126,24 @@ function MaterialStats({
   ];
   return (
     <div className="flex flex-col gap-3">
+      {all && (
+        <div className="flex flex-col gap-2">
+          <h2 className="pt-2 text-lg font-semibold">Cần chú ý</h2>
+          {notes.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">Không có cảnh báo.</p>
+          ) : (
+            notes.slice(0, 8).map(([tone, text, href], i) => (
+              <Link
+                key={i}
+                href={href}
+                className={cx("rounded-lg px-3.5 py-3 text-sm font-medium hover:underline", tone === "o" ? "bg-red-500/10 text-[var(--danger)]" : "bg-amber-500/15 text-amber-900 dark:text-amber-200")}
+              >
+                {text}
+              </Link>
+            ))
+          )}
+        </div>
+      )}
       <h2 className="pt-2 text-lg font-semibold">Vật tư</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map(([k, v, href, tone, wide]) => (
@@ -121,6 +155,25 @@ function MaterialStats({
       </div>
       {all && rows.length > 0 && (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {matList.length > 0 && (
+            <Card className="lg:col-span-2">
+              <SectionTitle aside={`${formatNumber(Math.min(matList.length, 8))}/${formatNumber(matList.length)} vật tư`}>Vật tư đã cấp so với hợp đồng chủ đầu tư</SectionTitle>
+              <ul className="grid gap-x-10 md:grid-cols-2">
+                {matList.slice(0, 8).map((m) => (
+                  <li key={m.name} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 border-b border-[var(--line)] py-3">
+                    <b className="text-sm">{m.name}</b>
+                    <b className="num text-sm">{formatNumber(Math.round((m.had / m.owner) * 100))}%</b>
+                    <div className="col-span-2">
+                      <VolumeBar line={{ name: m.name, unit: m.unit, had: m.had, now: 0, lim: m.owner }} />
+                    </div>
+                    <small className="num col-span-2 text-xs text-[var(--muted)]">
+                      {q3(m.had)} trên {q3(m.owner)} {m.unit}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <Card className="lg:col-span-2">
             <SectionTitle aside={nccAll.length > TOP_NCC ? `${formatNumber(TOP_NCC)}/${formatNumber(nccAll.length)} NCC` : `${formatNumber(nccAll.length)} NCC`}>
               Giá trị báo nợ theo NCC
