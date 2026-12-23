@@ -13,6 +13,8 @@ import { ATTACHMENT_COLS, type Attachment } from "@/lib/attachments";
 import { PO_SELECT, type PoRow } from "@/lib/po-data";
 import { RequestOrders } from "@/components/request-orders";
 import { cumulativeNote, withCumulative } from "@/lib/cumulative";
+import { LimitMeter, Verdict } from "@/components/volume-bar";
+import { verdictOf, type LimitLine } from "@/lib/volume-limit";
 
 type Line = {
   id: string;
@@ -21,6 +23,7 @@ type Line = {
   unit: string;
   qty_requested: number | null;
   qty_approved: number | null;
+  material_id: string | null;
   spec_text: string;
   purpose: string;
   needed_date: string | null;
@@ -85,6 +88,21 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
   const acts = (actions ?? []) as Action[];
   const steel = r.form_type === "steel";
   const lines = await withCumulative(sb, r.id, r.status, steel, (r.request_lines ?? []) as Line[]);
+
+  // Khối lượng được duyệt = KL hợp đồng với CĐT của vật tư; đã cấp = lũy kế kỳ trước; kỳ này = số duyệt (hoặc số đề nghị)
+  const matIds = Array.from(new Set(lines.map((l) => l.material_id).filter((x): x is string => !!x)));
+  const { data: limRows } = matIds.length
+    ? await sb.from("materials").select("id, qty_owner_contract").in("id", matIds).not("qty_owner_contract", "is", null)
+    : { data: [] as { id: string; qty_owner_contract: number }[] };
+  const limOf = new Map((limRows ?? []).map((m) => [m.id as string, Number(m.qty_owner_contract)]));
+  const limitLine = (l: Line): LimitLine | null => {
+    const lim = l.material_id ? limOf.get(l.material_id) : undefined;
+    if (!lim || lim <= 0 || steel || l.prev_qty == null) return null;
+    return { name: l.name, unit: l.unit, had: Number(l.prev_qty), now: Number(l.qty_approved ?? l.qty_requested ?? 0), lim };
+  };
+  const limited = lines.map(limitLine);
+  const limitedAll = limited.filter((x): x is LimitLine => !!x);
+  const verdict = limitedAll.length ? verdictOf(limitedAll, (n) => formatNumber(Math.round(n * 10) / 10)) : null;
 
   const [{ data: steps }, { data: people }] = await Promise.all([
     r.workflow_id
@@ -206,6 +224,8 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
             </dl>
           </Card>
 
+          {verdict && <Verdict {...verdict} />}
+
           <Card flush>
             <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
               <h2 className="text-base font-semibold">Vật tư</h2>
@@ -244,6 +264,11 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                           <p className="text-xs text-[var(--muted)]">
                             {cumulativeNote(l, steel, unitOf(l))}
                           </p>
+                        )}
+                        {limited[lines.indexOf(l)] && (
+                          <div className="mt-2 max-w-sm">
+                            <LimitMeter line={limited[lines.indexOf(l)]!} />
+                          </div>
                         )}
                       </td>
                       <td className="px-2 py-2.5 text-[var(--muted)]">{unitOf(l)}</td>
@@ -306,6 +331,11 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                     </p>
                   )}
                   {subline(l) && <p className="text-xs text-[var(--muted)]">{subline(l)}</p>}
+                  {limited[lines.indexOf(l)] && (
+                    <div className="mt-1.5">
+                      <LimitMeter line={limited[lines.indexOf(l)]!} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ol>

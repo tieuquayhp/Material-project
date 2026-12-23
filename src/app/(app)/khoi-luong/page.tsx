@@ -3,6 +3,7 @@ import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { allCompanies, can, getMe } from "@/lib/data";
 import { NoAccess } from "@/components/no-access";
+import { Verdict, VolumeBar } from "@/components/volume-bar";
 import { formatDate, formatNumber } from "@/lib/format";
 import { FLAG_LABEL, loadVolume, materialKey, ownerRatio, parseVolumeFilter, suppliedByMaterial, volumeQuery, type VolumeFlag, type VolumeRow } from "@/lib/volume";
 import { Icon } from "@/components/icons";
@@ -134,6 +135,9 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
             <dd>{formatNumber(Math.round(r.amount_cum))}</dd>
           </div>
         </dl>
+        {r.qty_contract != null && r.qty_contract > 0 && r.flag !== "unlimited" && (
+          <VolumeBar line={{ name: r.item_name ?? "", unit: r.unit, had: r.qty_supplied_cum, now: 0, lim: r.qty_contract }} />
+        )}
       </div>
     );
     return href ? <Link href={href}>{body}</Link> : body;
@@ -270,6 +274,17 @@ export default async function VolumePage({ searchParams }: { searchParams: SP })
         </Alert>
       )}
       {error && <Alert>Không tải được số liệu khối lượng.</Alert>}
+      {!error && all.length > 0 && (
+        <Verdict
+          tone={count("over") ? "o" : count("outside_contract") ? "w" : ""}
+          headline={
+            count("over") || count("outside_contract")
+              ? [count("over") ? `${n(count("over"))} dòng vượt hợp đồng` : "", count("outside_contract") ? `${n(count("outside_contract"))} dòng ngoài hợp đồng` : ""].filter(Boolean).join("; ")
+              : "Tất cả vật tư còn trong khối lượng hợp đồng"
+          }
+          hint={count("over") || count("outside_contract") ? "Lọc theo trạng thái để xem từng dòng cần xử lý." : "Không có dòng nào cần xem xét thêm."}
+        />
+      )}
 
       {shown.length === 0 ? (
         <EmptyState>
