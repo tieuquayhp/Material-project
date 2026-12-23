@@ -69,6 +69,8 @@ export type Perm =
   | "contracts.write"
   | "docs.view"
   | "docs.write"
+  | "payments.view"
+  | "payments.write"
   | "tracking.import"
   | "volume.view";
 
