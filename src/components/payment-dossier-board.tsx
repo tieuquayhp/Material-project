@@ -11,6 +11,7 @@ import {
   dotLabel,
   filesOf,
   filterDossiers,
+  fold,
   isPdf,
   type DossierFile,
   type DossierFilter,
@@ -81,6 +82,14 @@ function Modal({ title, onClose, children, wide }: { title: string; onClose: () 
         {children}
       </div>
     </div>
+  );
+}
+
+function IconBtn({ icon, label, onClick, danger }: { icon: "download" | "trash" | "pencil"; label: string; onClick: () => void; danger?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} title={label} aria-label={label} className={cx("inline-flex size-8 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-2)]", danger ? "hover:text-[var(--danger)]" : "hover:text-[var(--fg)]")}>
+      <Icon name={icon} className="size-4" />
+    </button>
   );
 }
 
@@ -236,92 +245,82 @@ export function PaymentDossierBoard({ rows, suppliers, canWrite }: { rows: Dossi
       {shown.length === 0 ? (
         <EmptyState>{rows.length ? "Không có hồ sơ nào khớp bộ lọc." : canWrite ? "Chưa có hồ sơ thanh toán. Bấm “Thêm hồ sơ” để tạo hồ sơ đầu tiên." : "Chưa có hồ sơ thanh toán."}</EmptyState>
       ) : (
-        <ul className="divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
-          {shown.map((r) => (
-            <li key={r.id} className="flex flex-col gap-3 px-4 py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="min-w-0 flex-1 font-semibold break-words">
-                  {r.supplierName} <span className="ml-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-[var(--accent)]">{dotLabel(r.dot)}</span>
+        <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
+          <div className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 border-b border-[var(--line)] bg-[var(--surface-2)] px-3 py-2 text-xs font-semibold text-[var(--muted)] md:grid">
+            <span>Nhà cung cấp · Đợt</span>
+            {FILE_KINDS.map((k) => (
+              <span key={k.key}>{k.label}</span>
+            ))}
+            {canWrite ? <span className="w-[4.75rem]" /> : <span />}
+          </div>
+          <ul className="divide-y divide-[var(--line)]">
+            {shown.map((r) => (
+              <li key={r.id} className="grid items-start gap-x-3 gap-y-1.5 px-3 py-2 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <p className="min-w-0 text-sm font-semibold break-words">
+                  {r.supplierName}
+                  <span className="ml-2 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-[var(--accent)]">{dotLabel(r.dot)}</span>
                 </p>
-                {canWrite && (
-                  <div className="flex gap-2">
-                    <Button type="button" icon="pencil" className="min-h-9 px-3" onClick={() => setDialog({ row: r })}>
-                      Sửa
-                    </Button>
-                    {confirm === `d:${r.id}` ? (
-                      <>
-                        <Button type="button" variant="danger" className="min-h-9 px-3" onClick={() => removeDossier(r)}>
-                          Xác nhận xoá hồ sơ
-                        </Button>
-                        <Button type="button" className="min-h-9 px-3" onClick={() => setConfirm(null)}>
-                          Không
-                        </Button>
-                      </>
-                    ) : (
-                      <Button type="button" variant="danger" icon="trash" className="min-h-9 px-3" aria-label={`Xoá hồ sơ ${r.supplierName} ${dotLabel(r.dot)}`} onClick={() => setConfirm(`d:${r.id}`)} />
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
                 {FILE_KINDS.map((k) => {
                   const list = filesOf(r, k.key);
                   const key = `${r.id}:${k.key}`;
                   return (
-                    <div key={k.key} className="flex flex-col gap-2 rounded-lg border border-[var(--line)] p-3">
-                      <h3 className="flex items-center justify-between text-sm font-semibold">
-                        {k.label}
-                        <span className="num rounded-full bg-[var(--surface-2)] px-2 text-xs leading-5">{list.length}</span>
-                      </h3>
-                      {list.length === 0 ? (
-                        <p className="text-sm text-[var(--muted)]">Chưa có file PDF</p>
-                      ) : (
-                        <ul className="flex flex-col divide-y divide-[var(--line)]">
-                          {list.map((f) => (
-                            <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2 text-sm">
-                              <div className="min-w-0 flex-1 basis-40">
-                                <p className="font-medium break-words">{f.file_name}</p>
-                                <p className="num text-xs text-[var(--muted)]">{formatSize(f.size)}</p>
-                              </div>
-                              <div className="flex flex-wrap gap-1.5">
-                                <Button type="button" icon="eye" className="min-h-9 px-3" onClick={() => view(f)}>
-                                  Xem
-                                </Button>
-                                <Button type="button" icon="download" className="min-h-9 px-3" onClick={() => download(f)}>
-                                  Tải về
-                                </Button>
-                                {canWrite &&
-                                  (confirm === f.id ? (
-                                    <>
-                                      <Button type="button" variant="danger" className="min-h-9 px-3" onClick={() => removeFile(f)}>
-                                        Xác nhận xoá
-                                      </Button>
-                                      <Button type="button" className="min-h-9 px-3" onClick={() => setConfirm(null)}>
-                                        Không
-                                      </Button>
-                                    </>
-                                  ) : (
-                                    <Button type="button" variant="danger" icon="trash" className="min-h-9 px-3" aria-label={`Xoá ${f.file_name}`} onClick={() => setConfirm(f.id)} />
-                                  ))}
-                              </div>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                    <div key={k.key} className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-[11px] font-semibold text-[var(--muted)] md:hidden">{k.label}</span>
+                      {list.length === 0 && !canWrite && <span className="text-xs text-[var(--muted)]">—</span>}
+                      {list.map((f) => (
+                        <div key={f.id} className="flex min-w-0 items-center gap-0.5 text-xs">
+                          <button type="button" onClick={() => view(f)} title={`Xem ${f.file_name}${f.size ? ` (${formatSize(f.size)})` : ""}`} className="min-w-0 flex-1 truncate rounded px-1 py-1 text-left font-medium text-[var(--link)] hover:underline">
+                            {f.file_name}
+                          </button>
+                          <IconBtn icon="download" label={`Tải về ${f.file_name}`} onClick={() => download(f)} />
+                          {canWrite &&
+                            (confirm === f.id ? (
+                              <>
+                                <button type="button" onClick={() => removeFile(f)} className="rounded bg-[var(--danger)] px-1.5 py-1 text-[11px] font-semibold whitespace-nowrap text-white">
+                                  Xoá
+                                </button>
+                                <button type="button" onClick={() => setConfirm(null)} className="rounded px-1.5 py-1 text-[11px] font-semibold hover:bg-[var(--surface-2)]">
+                                  Không
+                                </button>
+                              </>
+                            ) : (
+                              <IconBtn icon="trash" label={`Xoá ${f.file_name}`} danger onClick={() => setConfirm(f.id)} />
+                            ))}
+                        </div>
+                      ))}
                       {canWrite && (
-                        <label className={cx("flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[var(--line)] px-3 py-2.5 text-sm font-semibold transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/40", busy === key && "pointer-events-none opacity-60")}>
-                          <Icon name="upload" className="size-4 text-[var(--accent)]" />
-                          {busy === key ? "Đang tải lên…" : `Tải PDF vào ${k.label}`}
+                        <label className={cx("inline-flex min-h-7 w-fit cursor-pointer items-center gap-1 rounded px-1 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)]", busy === key && "pointer-events-none opacity-60")}>
+                          <Icon name="upload" className="size-3.5" />
+                          {busy === key ? "Đang tải…" : "Tải PDF"}
                           <input type="file" accept=".pdf,application/pdf" multiple className="sr-only" disabled={busy === key} aria-label={`Tải file PDF ${k.label} — ${r.supplierName} ${dotLabel(r.dot)}`} onChange={(e) => upload(r, k.key, e.currentTarget)} />
                         </label>
                       )}
                     </div>
                   );
                 })}
-              </div>
-            </li>
-          ))}
-        </ul>
+                {canWrite ? (
+                  <div className="flex items-center gap-0.5 md:w-[4.75rem] md:justify-end">
+                    <IconBtn icon="pencil" label={`Sửa hồ sơ ${r.supplierName} ${dotLabel(r.dot)}`} onClick={() => setDialog({ row: r })} />
+                    {confirm === `d:${r.id}` ? (
+                      <>
+                        <button type="button" onClick={() => removeDossier(r)} className="rounded bg-[var(--danger)] px-1.5 py-1 text-[11px] font-semibold whitespace-nowrap text-white">
+                          Xoá hồ sơ
+                        </button>
+                        <button type="button" onClick={() => setConfirm(null)} className="rounded px-1.5 py-1 text-[11px] font-semibold hover:bg-[var(--surface-2)]">
+                          Không
+                        </button>
+                      </>
+                    ) : (
+                      <IconBtn icon="trash" label={`Xoá hồ sơ ${r.supplierName} ${dotLabel(r.dot)}`} danger onClick={() => setConfirm(`d:${r.id}`)} />
+                    )}
+                  </div>
+                ) : (
+                  <span />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <p className="text-xs text-[var(--muted)]">Mỗi hồ sơ (nhà cung cấp + đợt) có hai nhóm file PDF. “Xem” mở ngay trên trang, “Tải về” lưu file về máy. Tối đa {PAYMENT_MAX_MB} MB mỗi file.</p>
 
@@ -356,20 +355,23 @@ export function PaymentDossierBoard({ rows, suppliers, canWrite }: { rows: Dossi
 
 /** Thêm hoặc sửa hồ sơ; khi thêm có thể tải luôn file PDF cho hai nhóm */
 function DossierDialog({ row, suppliers, onClose, onDone }: { row: DossierRow | null; suppliers: SupplierOption[]; onClose: () => void; onDone: (text: string) => void }) {
-  const [supplierId, setSupplierId] = useState(row?.supplierId ?? "");
+  const [supplierText, setSupplierText] = useState(row?.supplierName ?? "");
   const [dot, setDot] = useState(row?.dot ?? "");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
+  const isNew = !!supplierText.trim() && !suppliers.some((x) => fold(x.name.replace(/\s+/g, " ").trim()) === fold(supplierText.replace(/\s+/g, " ").trim()));
   const payRef = useRef<HTMLInputElement>(null);
   const debtRef = useRef<HTMLInputElement>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
-    if (!supplierId) return setErr("Chưa chọn nhà cung cấp");
+    if (!supplierText.trim()) return setErr("Chưa nhập nhà cung cấp");
     if (!dot.trim()) return setErr("Chưa nhập đợt thanh toán");
     setBusy("Đang lưu hồ sơ…");
-    const saved = await saveDossier(row?.id ?? null, { supplierId, dot });
+    // trùng tên (không phân biệt hoa thường, dấu) với nhà cung cấp có sẵn thì dùng cái có sẵn, chưa có thì thêm mới theo tên đã nhập
+    const matched = suppliers.find((x) => fold(x.name.replace(/\s+/g, " ").trim()) === fold(supplierText.replace(/\s+/g, " ").trim()));
+    const saved = await saveDossier(row?.id ?? null, matched ? { supplierId: matched.id, dot } : { supplierName: supplierText, dot });
     if (!saved.ok) {
       setBusy("");
       return setErr(saved.message);
@@ -394,14 +396,13 @@ function DossierDialog({ row, suppliers, onClose, onDone }: { row: DossierRow | 
       <form onSubmit={submit} className="flex flex-col gap-3 p-4">
         <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--muted)]">
           Nhà cung cấp *
-          <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} required className={inputCls} autoFocus>
-            <option value="">— Chọn nhà cung cấp —</option>
+          <input value={supplierText} onChange={(e) => setSupplierText(e.target.value)} list="payment-suppliers" required autoComplete="off" placeholder="Gõ để chọn nhà cung cấp, hoặc nhập tên mới" className={inputCls} autoFocus />
+          <datalist id="payment-suppliers">
             {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
+              <option key={s.id} value={s.name} />
             ))}
-          </select>
+          </datalist>
+          {isNew && <span className="text-xs font-normal text-[var(--accent)]">Chưa có trong danh mục: sẽ thêm “{supplierText.trim()}” làm nhà cung cấp mới.</span>}
         </label>
         <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--muted)]">
           Đợt thanh toán *
