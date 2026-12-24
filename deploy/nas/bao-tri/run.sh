@@ -6,6 +6,7 @@
 #   doi-collation              đổi DB sang sắp xếp ICU (giống Supabase)
 #   khoi-phuc <file .dump>     khôi phục DB từ bản sao lưu trong backup/
 #   ap-dung-migration <file>   áp một file supabase/migrations/*.sql (sao lưu trước, một transaction)
+#   nhap-phieu                 nhập phiếu cũ + file PDF từ thư mục $DATA_DIR/nhap-phieu (xem nhap-phieu.sh)
 # Nhật ký: $DATA_DIR/bao-tri/<thời gian>-<thao tác>.log, kết quả mới nhất: $DATA_DIR/bao-tri/KET-QUA.txt
 set -u
 DATA_DIR="${DATA_DIR:-/volume1/docker/material-project-data}"
@@ -22,6 +23,7 @@ case "$action" in
   doi-collation) script="$HERE/doi-collation.sh" ;;
   khoi-phuc) script="$HERE/khoi-phuc.sh" ;;
   ap-dung-migration) script="$HERE/ap-dung-migration.sh" ;;
+  nhap-phieu) script="$HERE/nhap-phieu.sh" ;;
   *) echo "$(date '+%F %T') LỖI: thao tác không hợp lệ '$action'" > "$OUTD/KET-QUA.txt"; exit 1 ;;
 esac
 

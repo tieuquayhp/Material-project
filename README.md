@@ -115,6 +115,7 @@ task. Dòng 1 là tên thao tác, dòng 2 là tham số nếu cần. Chạy xong
 |---|---|---|
 | `khoi-phuc` | tên file, vd `material-20261129-212536.dump` | Sao lưu DB hiện tại → dừng app → giữ DB hiện tại với tên `material_truoc_kp_<thời gian>` → tạo DB mới từ bản sao lưu → bật app. Lỗi thì tự trả lại DB hiện tại |
 | `ap-dung-migration` | tên file trong `supabase/migrations/`, vd `20261130000027_rls_perf.sql` | Sao lưu DB → chạy file trong một transaction (lỗi thì không đổi gì) → PostgREST nạp lại schema. Ghi vào `bao-tri/da-ap-dung.txt`; không chạy lại file đã áp. Site không dừng |
+| `nhap-phieu` | — | Cần thư mục `material-project-data/nhap-phieu` (gồm `import.sql` và `pdf/`, tải lên bằng File Station). Sao lưu DB → chạy `import.sql` → chép PDF vào kho file theo bảng `attachments` → đổi tên thư mục thành `nhap-phieu-da-nhap-<thời gian>`. Dữ liệu phiếu là thông tin nội bộ nên không để trong repo |
 | `doi-collation` | — | Đổi DB sang sắp xếp chữ ICU en-US (đã chạy 29/11/2026; chạy lại sẽ tự bỏ qua) |
 
 Thêm thao tác mới: viết script trong `deploy/nas/bao-tri/`, thêm vào danh sách trong `run.sh`, merge vào
