@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons";
 import { RequestTabs } from "@/components/request-tabs";
 import { MobileFilters } from "@/components/mobile-filters";
 import { LiveSearchForm } from "@/components/live-search-form";
+import { QuickRequestDialog } from "@/components/quick-request-dialog";
 import {
   Alert,
   Button,
@@ -29,6 +30,8 @@ type Row = {
   form_type: keyof typeof vi.formType;
   companies: { name: string; code: string } | null;
   work_items: { name: string } | null;
+  expected_date: string | null;
+  delivered_date: string | null;
   request_lines: { name: string }[];
 };
 type SP = Promise<Record<string, string | undefined>>;
@@ -46,7 +49,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
   let query = sb
     .from("requests")
     .select(
-      `id, request_no, request_date, status, form_type, companies(name, code), work_items(name), request_lines(name)${pdnEmbed}`,
+      `id, request_no, request_date, status, form_type, expected_date, delivered_date, companies(name, code), work_items(name), request_lines(name)${pdnEmbed}`,
       { count: "exact" },
     )
     .order("request_date", { ascending: false })
@@ -97,6 +100,11 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
     return `?${u.toString()}`;
   };
 
+  // xuất Excel theo đúng bộ lọc đang chọn (bỏ phân trang)
+  const exportQs = (() => {
+    const u = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "page") as [string, string][]);
+    return u.toString() ? `?${u.toString()}` : "";
+  })();
   const activeFilters =
     ["cty", "status", "loai", "hm", "thang", "pdn"].filter((k) => sp[k]).length + (q ? 1 : 0);
 
@@ -105,6 +113,15 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
     <section className="flex flex-col gap-4">
       <RequestTabs />
       <PageHeader title="Phiếu đề nghị">
+        <a href={`/api/phieu/xlsx${exportQs}`} className={buttonCls("ghost")}>
+          <Icon name="download" /> Xuất Excel
+        </a>
+        {can(me, "requests.write") && (
+          <QuickRequestDialog
+            companies={catalog.companies.map((c) => ({ id: c.id, name: c.name }))}
+            workItems={catalog.workItems.map((w) => ({ id: w.id, name: w.name }))}
+          />
+        )}
         {can(me, "requests.write") && (
           <LinkButton href="/phieu/moi" primary icon="plus">
             Lập phiếu
@@ -227,6 +244,8 @@ export default async function RequestsPage({ searchParams }: { searchParams: SP 
                   <p className="num text-xs text-[var(--muted)]">
                     {formatDate(r.request_date)}
                     {r.work_items ? ` · ${r.work_items.name}` : ""}
+                    {r.expected_date ? ` · Dự kiến ${formatDate(r.expected_date)}` : ""}
+                    {r.delivered_date ? ` · Giao ${formatDate(r.delivered_date)}` : ""}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
